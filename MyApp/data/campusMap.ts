@@ -35,13 +35,11 @@ export function fromDiagram(x: number, y: number): Coordinate {
 }
 
 // Tâm ước lượng của từng dãy trên sơ đồ; chưa có GPX khảo sát cho nhà 8 và 9.
-const house8RowCenter = fromDiagram(365, 170);
 const house9RowCenter = fromDiagram(425, 95);
 
 // Khoảng đẩy vào trong từ tọa độ gốc (đơn vị: mét); nhà 7 lấy điểm cuối GPX.
 export const inwardOffsetMeters: Partial<Record<number, number>> = {
   7: 5,
-  8: 5,
   9: 15,
 };
 
@@ -72,7 +70,7 @@ export const locationCoordinates: Partial<Record<number, Coordinate>> = {
   5: fromDiagram(155, 520),
   6: fromDiagram(365, 475),
   7: pullInward(7, house7GpxCoordinate),
-  8: pullInward(8, house8RowCenter),
+  8: { latitude: 12.652672, longitude: 108.025613 },
   9: pullInward(9, house9RowCenter),
   10: mainGate,
   11: rearGate,
@@ -84,7 +82,7 @@ export const locationCoordinates: Partial<Record<number, Coordinate>> = {
   17: { latitude: 12.651965, longitude: 108.025041 },
 };
 
-export const approximateLocationIds = new Set([1, 3, 5, 6, 7, 8, 9, 12, 13]);
+export const approximateLocationIds = new Set([1, 3, 5, 6, 7, 9, 12, 13]);
 
 export function getDirectionsDestination(
   id: number,

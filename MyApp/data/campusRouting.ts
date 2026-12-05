@@ -1,6 +1,7 @@
 import { fromDiagram, locationCoordinates, type Coordinate } from "./campusMap";
 import { campusBoundary } from "./campusBoundary";
-import { surveyedJunctions, surveyedLinks } from "./surveyedPaths";
+import { surveyedJunctions, surveyedLinks, surveyedSegments } from "./surveyedPaths";
+import { connectSurveyedIntersections } from "./surveyedIntersections";
 
 export { campusBoundary };
 const BOUNDS_PADDING = 0.0003;
@@ -85,7 +86,7 @@ const anchors: Record<number, string> = {
   5: "medicine",
   6: "bridge",
   7: "north7",
-  8: "north8",
+  8: "ktxHouse8_17",
   9: "north9",
   10: "gate",
   11: "rear",
@@ -98,6 +99,7 @@ const anchors: Record<number, string> = {
   100: "gate",
 };
 const nodes = { ...junctions };
+links.push(...connectSurveyedIntersections(nodes, surveyedSegments));
 for (const [key, anchor] of Object.entries(anchors)) {
   const id = Number(key);
   nodes[`p${id}`] =

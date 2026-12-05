@@ -66,6 +66,7 @@ function resampleRoute(route: Coordinate[], spacingMeters = 8): Coordinate[] {
 }
 
 function createRecordedTrack({
+  recordedAt = "14/10/2026",
   id,
   originId,
   destinationId,
@@ -79,6 +80,7 @@ function createRecordedTrack({
   minimumElevationMeters,
   maximumElevationMeters,
 }: {
+  recordedAt?: string;
   id: string;
   originId: number;
   destinationId: number;
@@ -122,7 +124,7 @@ function createRecordedTrack({
     ),
     paceLabel: "Theo tốc độ đã ghi",
     info: {
-      recordedAt: "14/10/2026",
+      recordedAt,
       recordedDurationSeconds,
       recordedPointCount,
       averageSpeedKmh:
@@ -446,6 +448,24 @@ const ktxLaosToHouse2: GpxTrack = {
 };
 
 export const gpxTracks = [
+  ...[false, true].map((reverse) => {
+    const waypoints = routeFromSurveyed("ktxHouse8", 18);
+    return createRecordedTrack({
+      id: reverse ? "nha-8-ktx-lao" : "ktx-lao-nha-8",
+      originId: reverse ? 8 : 16,
+      destinationId: reverse ? 16 : 8,
+      fromName: reverse ? "Nhà số 8" : "KTX Lào",
+      toName: reverse ? "KTX Lào" : "Nhà số 8",
+      waypoints: reverse ? waypoints.reverse() : waypoints,
+      recordedAt: "03/11/2026",
+      recordedDistanceMeters: 376,
+      recordedDurationSeconds: 257,
+      recordedPointCount: 230,
+      maximumSpeedKmh: 5.8,
+      minimumElevationMeters: 30.4,
+      maximumElevationMeters: 425,
+    });
+  }),
   ktxLaosToHouse7,
   house7ToKtxLaos,
   nongNghiepToMainGate,

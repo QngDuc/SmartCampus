@@ -7,6 +7,13 @@
 !.env.example
 !.env.sample
 
+# Expo and Metro local state
+.expo/
+.metro-health-check*
+expo-env.d.ts
+# Created by Expo when started from the repo root; app config is in MyApp/.
+/tsconfig.json
+
 # Build output and coverage
 dist/
 build/

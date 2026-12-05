@@ -12,6 +12,11 @@ export const surveyedJunctions: Record<string, Coordinate> = {
   ag_4: { latitude: 12.651926, longitude: 108.024533 },
   ag_5: { latitude: 12.651903, longitude: 108.024423 },
   ag_6: { latitude: 12.651504, longitude: 108.023998 },
+  // Các điểm trên track Cổng chính dùng để nối với các nhánh của sơ đồ.
+  // Đoạn từ track tới từng nút sơ đồ vẫn là ước lượng.
+  agNearBridge: { latitude: 12.650916169897, longitude: 108.025619374303 },
+  agNearLibrary: { latitude: 12.651344199188, longitude: 108.025158900783 },
+  agNearFork: { latitude: 12.651911216960, longitude: 108.024462298506 },
 // KTX Lào → Nhà số 7 (Track_Ktx_Laos_-_Nha_7.gpx). ktx_0 là điểm bắt đầu ghi.
   ktx_0: { latitude: 12.651035, longitude: 108.027015 },
   ktx_1: { latitude: 12.651069, longitude: 108.026887 },
@@ -78,26 +83,59 @@ export const surveyedJunctions: Record<string, Coordinate> = {
   house2Ktx_13: { latitude: 12.650899, longitude: 108.026717 },
   house2Ktx_14: { latitude: 12.651151, longitude: 108.026914 },
   house2Ktx_15: { latitude: 12.651122, longitude: 108.026986 },
+  // Track_KtxLao-Nha8.gpx, simplified with 3 m tolerance.
+  ktxHouse8_0: { latitude: 12.650991, longitude: 108.027001 },
+  ktxHouse8_1: { latitude: 12.650946, longitude: 108.026924 },
+  ktxHouse8_2: { latitude: 12.650999, longitude: 108.026814 },
+  ktxHouse8_3: { latitude: 12.650978, longitude: 108.026705 },
+  ktxHouse8_4: { latitude: 12.651149, longitude: 108.026576 },
+  ktxHouse8_5: { latitude: 12.651108, longitude: 108.026532 },
+  ktxHouse8_6: { latitude: 12.650919, longitude: 108.026602 },
+  ktxHouse8_7: { latitude: 12.651067, longitude: 108.026454 },
+  ktxHouse8_8: { latitude: 12.651173, longitude: 108.026258 },
+  ktxHouse8_9: { latitude: 12.651121, longitude: 108.026057 },
+  ktxHouse8_10: { latitude: 12.651337, longitude: 108.025832 },
+  ktxHouse8_11: { latitude: 12.651697, longitude: 108.025679 },
+  ktxHouse8_12: { latitude: 12.652053, longitude: 108.025647 },
+  ktxHouse8_13: { latitude: 12.65214, longitude: 108.02555 },
+  ktxHouse8_14: { latitude: 12.652448, longitude: 108.025465 },
+  ktxHouse8_15: { latitude: 12.65251, longitude: 108.025485 },
+  ktxHouse8_16: { latitude: 12.652544, longitude: 108.02562 },
+  ktxHouse8_17: { latitude: 12.652672, longitude: 108.025613 },
 };
 
 const chain = (prefix: string, count: number): [string, string][] =>
   Array.from({ length: count - 1 }, (_, i) => [`${prefix}_${i}`, `${prefix}_${i + 1}`]);
 
-export const surveyedLinks: [string, string][] = [
-  ...chain("ag", 7),
-  ["ag_6", "gate"],
+export const surveyedSegments: [string, string][] = [
+  ...chain("ag", 4),
+  ["ag_3", "agNearBridge"],
+  ["agNearBridge", "agNearLibrary"],
+  ["agNearLibrary", "ag_4"],
+  ["ag_4", "agNearFork"],
+  ["agNearFork", "ag_5"],
+  ["ag_5", "ag_6"],
   ...chain("ktx", 13),
-  ["ktx_12", "p7"],
   ...chain("hall400", 12),
+  ...chain("ktxAg", 8),
+  ...chain("house6Ktx", 12),
+  ...chain("house2Ktx", 16),
+  ...chain("ktxHouse8", 18),
+];
+
+export const surveyedLinks: [string, string][] = [
+  ["ag_6", "gate"],
+  ["agNearBridge", "bridge"],
+  ["agNearLibrary", "library"],
+  ["agNearFork", "fork"],
+  ["ktx_12", "p7"],
   ["p7", "hall400_0"],
   ["hall400_11", "ktx_0"],
-  ...chain("ktxAg", 8),
   ["ktxAg_0", "ktx_0"],
   ["ktxAg_7", "ag_0"],
-  ...chain("house6Ktx", 12),
   ["p6", "house6Ktx_0"],
   ["house6Ktx_11", "ktx_0"],
-  ...chain("house2Ktx", 16),
   ["p2", "house2Ktx_0"],
   ["house2Ktx_15", "ktx_0"],
+  ["ktx_0", "ktxHouse8_0"],
 ];

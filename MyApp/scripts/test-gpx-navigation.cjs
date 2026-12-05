@@ -14,7 +14,6 @@ require.extensions[".ts"] = (module, file) =>
   );
 const {
   gpxTracks,
-  gpxTrackByDestination,
   getTrackHeading,
 } = require("../data/gpxTracks.ts");
 const {
@@ -43,7 +42,7 @@ for (const track of gpxTracks) {
     steps.map((s) => `${Math.round(s.distance)}m ${s.text}`).join(" | "),
   );
 }
-const nn = gpxTrackByDestination[10];
+const nn = gpxTracks.find((track) => track.id === "nong-nghiep-cong-truoc");
 const steps = buildSteps(nn.route, nn.totalMeters, nn.toName);
 assert.deepEqual(
   steps.slice(0, -1).map((s) => Math.sign(s.turn)),
