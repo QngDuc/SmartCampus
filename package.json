@@ -3,5 +3,12 @@
   "private": true,
   "scripts": {
     "api": "npm --prefix backend start"
+  },
+  "dependencies": {
+    "expo": "^58.1.1"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
   }
 }
