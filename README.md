@@ -52,9 +52,7 @@ Dự án gồm hai phần:
 | 📢 | **Thông báo trường** | Lấy thông báo mới từ website của trường |
 | 🎯 | **Tra cứu học tập** | Tra thời khóa biểu và kết quả học tập theo mã sinh viên qua website trường |
 | 🗄️ | **Lịch học lưu trữ** | Endpoint lịch học lưu bằng MongoDB |
-
-> [!NOTE]
-> Một số luồng như đăng nhập, đăng ký, hồ sơ, sự kiện và dữ liệu nhắc nhở hiện dùng **dữ liệu mẫu/mô phỏng**; đây chưa phải hệ thống xác thực hay lưu trữ tài khoản hoàn chỉnh.
+| 🎨 | **Giao diện** | Chọn Sáng, Tối hoặc Theo thiết bị tại **Hồ sơ → Cài đặt → Giao diện** |
 
 ---
 
@@ -75,7 +73,7 @@ Dự án gồm hai phần:
 SmartCampus-dev/
 ├── backend/        # API Node.js/Express
 │   ├── server.js   # Điểm khởi chạy API
-│   └── .env        # Cấu hình PORT, MONGO_URI (không đưa lên Git)
+│   └── .env        # Cấu hình PORT, MONGO_URI và JWT_SECRET
 └── MyApp/          # Ứng dụng Expo/React Native
 ```
 
@@ -92,19 +90,18 @@ SmartCampus-dev/
 ## 🚀 Cài đặt và chạy dự án
 
 Frontend và API chạy riêng trong **hai terminal**.
-### 1️⃣Cấu hình MongoDB (tùy chọn)
+### 1️⃣ Cấu hình backend
 
-Tạo file `backend/.env` (file này đã được Git bỏ qua) và điền URI MongoDB của bạn:
+Để dùng đăng ký, đăng nhập và hồ sơ, tạo tệp `backend/.env` với URI MongoDB hợp lệ và một khóa JWT dài, ngẫu nhiên.
 
 ```env
 PORT=3000
 MONGO_URI=<MongoDB connection string>
+JWT_SECRET=<khóa bí mật ngẫu nhiên>
 ```
 
-Thay `<MongoDB connection string>` bằng URI thật của MongoDB local hoặc Atlas.
-
 > [!TIP]
-> API vẫn có thể khởi động khi chưa kết nối được MongoDB, nhưng các endpoint cần cơ sở dữ liệu sẽ không hoạt động.
+Endpoint kiểm tra kết nối `GET /` vẫn phản hồi khi backend đang chạy mà chưa kết nối được MongoDB.
 
 ### 2️⃣ Chạy API (terminal thứ nhất)
 
@@ -113,9 +110,7 @@ npm install --prefix backend
 npm run api
 ```
 
-Mặc định API chạy tại `http://localhost:3000`. Mở URL này trong trình duyệt để kiểm tra; API sẽ trả về thông báo server đang hoạt động.
-
-
+Mặc định API dùng cổng `3000`. Trên máy chạy backend, mở `http://localhost:3000` để xác nhận API đang hoạt động.
 
 ### 3️⃣ Chạy ứng dụng Expo (terminal thứ hai)
 
@@ -125,7 +120,7 @@ npm install --prefix MyApp
 npm start
 ```
 
-Chạy các lệnh trên từ thư mục gốc `SmartCampus`. Cả `npm start` và `npx expo start` đều khởi động Expo trong `MyApp`. Nếu đang mở Metro từ lần chạy trước, dừng tiến trình đó rồi khởi động lại để lấy mã QR mới.
+Chạy các lệnh trên từ thư mục gốc `SmartCampus`. Nếu dùng Expo Go trên điện thoại, hãy thiết lập địa chỉ API LAN theo hướng dẫn bên dưới trước khi quét mã QR.
 
 Trong giao diện Expo:
 
@@ -145,17 +140,30 @@ npm --prefix MyApp run web
 
 ## 🔌 Kết nối API khi chạy app
 
-Đăng nhập, thông báo, thời khóa biểu và điểm dùng `EXPO_PUBLIC_API_BASE_URL` trong `MyApp/.env`. Khi biến này chưa được đặt, app dùng `http://localhost:3000`.
-
-Khi chạy web trên cùng máy với backend và dùng Expo Go qua Wi-Fi, thêm `EXPO_PUBLIC_WEB_API_BASE_URL=http://localhost:3000` vào `MyApp/.env`. Bản web ưu tiên biến này, còn Expo Go dùng địa chỉ LAN trong `EXPO_PUBLIC_API_BASE_URL`.
+Expo Go dùng `EXPO_PUBLIC_API_BASE_URL` trong `MyApp/.env`. Bản web ưu tiên `EXPO_PUBLIC_WEB_API_BASE_URL`, rồi dùng `EXPO_PUBLIC_API_BASE_URL` nếu biến web chưa được đặt. Địa chỉ mặc định là `http://localhost:3000`.
 
 ### 📱 Chạy trên điện thoại thật
 
-`localhost` chỉ phù hợp khi chạy web trên cùng máy. Với điện thoại thật:
+1. Kết nối điện thoại và máy chạy backend vào cùng mạng Wi-Fi.
+2. Trên Windows, chạy `ipconfig` và lấy địa chỉ **IPv4 Address** của bộ điều hợp **Wi-Fi**. Trên điện thoại, `localhost` trỏ về chính điện thoại.
+3. Tạo hoặc cập nhật `MyApp/.env`. Thay `192.168.1.5` bằng IP Wi-Fi của máy tính và thay cổng `3000` nếu backend dùng cổng khác.
 
-1. Đặt `EXPO_PUBLIC_API_BASE_URL` thành địa chỉ IP nội bộ của máy tính kèm cổng API trong `MyApp/.env`, rồi khởi động lại Expo. Cập nhật địa chỉ này khi Wi-Fi cấp IP mới.
-2. Điện thoại và máy tính phải cùng mạng **Wi-Fi**.
-3. **Firewall** cần cho phép kết nối tới cổng API.
+   ```env
+   EXPO_PUBLIC_API_BASE_URL=http://192.168.1.5:3000
+   EXPO_PUBLIC_WEB_API_BASE_URL=http://localhost:3000
+   ```
+
+4. Chạy backend và Expo. Mở Expo Go bằng mã QR hoặc nhập địa chỉ Expo mà terminal hiển thị, ví dụ `exp://192.168.1.5:8081`. Cổng `8081` là cổng Metro mặc định. Cổng `3000` phục vụ API.
+5. Khi IP máy tính thay đổi, cập nhật `MyApp/.env` và tải lại toàn bộ app trong Expo Go. Nếu app vẫn gọi IP cũ, dừng Metro, chạy `npm start -- --clear` từ thư mục gốc rồi quét lại mã QR.
+
+### 🔍 Kiểm tra kết nối từ điện thoại
+
+| Triệu chứng | Cách kiểm tra |
+|---|---|
+| Expo Go mở được app nhưng app báo lỗi kết nối | Trên trình duyệt điện thoại, mở `http://192.168.1.5:3000/` với IP thực tế. Nếu API phản hồi, kiểm tra lại `EXPO_PUBLIC_API_BASE_URL` và tải lại app. |
+| Expo Go chưa tải được app | Mở `http://192.168.1.5:8081/status` với IP và cổng Expo thực tế. Khi Metro truy cập được, trang trả về `packager-status:running`. |
+| URL hoạt động trên máy tính nhưng điện thoại không truy cập được | Kiểm tra hai thiết bị dùng cùng mạng Wi-Fi, mạng có cho các thiết bị kết nối với nhau và tường lửa trên máy tính có cho phép cổng API hoặc Metro qua mạng đó. |
+| API phản hồi nhưng vẫn không đăng nhập được | Kiểm tra log backend và xác nhận `MONGO_URI`, `JWT_SECRET` đã được cấu hình. |
 
 ---
 
@@ -196,7 +204,7 @@ npm run export:web
 
 ## ⚠️ Lưu ý
 
-- Dữ liệu đăng nhập, đăng ký, hồ sơ, sự kiện và nhắc nhở hiện là dữ liệu mô phỏng.
+- Một số dữ liệu sự kiện và nhắc nhở vẫn dùng dữ liệu mẫu.
 - Các endpoint cần cơ sở dữ liệu chỉ hoạt động khi đã cấu hình `MONGO_URI` hợp lệ.
 - Không đưa file `.env` chứa thông tin kết nối thật lên Git.
 
