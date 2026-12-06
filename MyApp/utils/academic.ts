@@ -1,3 +1,5 @@
+import { API_BASE_URL } from '@/utils/api-config';
+
 export type TimetableItem = {
   day: string;
   date: string;
@@ -62,8 +64,6 @@ export type AcademicSyncSummary = {
   timetableError: string | null;
   gradesError: string | null;
 };
-
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3000';
 
 /**
  * Quy đổi điểm chữ sang thang điểm 4 theo Quy chế đào tạo ĐH theo tín chỉ của

@@ -11,7 +11,8 @@ import {
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Screen } from '@/components/campus-ui';
+import { DarkScreenHeading, Screen } from '@/components/campus-ui';
+import { darkColors } from '@/constants/dark-ui';
 import { s } from '@/constants/campus';
 import { canRoute } from '@/data/campusRouting';
 import { locations } from '@/data/mockData';
@@ -110,7 +111,7 @@ export default function ScheduleScreen() {
 
   return (
     <Screen>
-      <Text style={s.title}>Thời khóa biểu</Text>
+      {isDark ? <DarkScreenHeading category="LỊCH HỌC" title="Thời khóa biểu" /> : <Text style={s.title}>Thời khóa biểu</Text>}
 
       <View style={styles.viewSelector}>
         {([
@@ -178,22 +179,23 @@ export default function ScheduleScreen() {
                 const reminderId = `${item.date}-${item.subject}-${item.session}`;
                 const reminded = reminders.includes(reminderId);
                 return (
-                  <View key={`${item.subject}-${item.session}-${index}`} style={styles.lessonCard}>
-                    <View style={[styles.lessonAccent, styles[`accent${index % 4}` as 'accent0' | 'accent1' | 'accent2' | 'accent3']]} />
-                    <View style={styles.lessonTimeColumn}>
+                  <View key={`${item.subject}-${item.session}-${index}`} style={[styles.lessonCard, isDark && darkSchedule.card]}>
+                    {!isDark && <View style={[styles.lessonAccent, styles[`accent${index % 4}` as 'accent0' | 'accent1' | 'accent2' | 'accent3']]} />}
+                    {!isDark && <View style={styles.lessonTimeColumn}>
                       <Text style={styles.lessonSession}>{item.session}</Text>
                       {!!item.period && <Text style={styles.lessonPeriod}>Tiết {item.period}</Text>}
-                    </View>
+                    </View>}
                     <View style={styles.lessonDetails}>
+                      {isDark && <Text style={[styles.lessonSession, darkSchedule.session]}>{item.session}{item.period ? ` · Tiết ${item.period}` : ''}</Text>}
                       <Text style={styles.lessonSubject}>{item.subject}</Text>
-                      <Text style={styles.lessonRoom}>{item.room ? `⌖  Phòng ${item.room}` : 'Phòng chưa cập nhật'}{item.period ? ` · Tiết ${item.period}` : ''}</Text>
-                      {!!item.teacher && <Text style={styles.lessonTeacher}>{item.teacher}</Text>}
+                      <Text style={styles.lessonRoom}>{item.room ? `${isDark ? '' : '⌖  '}Phòng ${item.room}` : 'Phòng chưa cập nhật'}{isDark && item.teacher ? ` · ${item.teacher}` : !isDark && item.period ? ` · Tiết ${item.period}` : ''}</Text>
+                      {!isDark && !!item.teacher && <Text style={styles.lessonTeacher}>{item.teacher}</Text>}
                       <View style={styles.lessonActions}>
-                        <Pressable accessibilityRole="button" accessibilityState={{ disabled: reminded }} style={[styles.lessonAction, styles.reminderAction, reminded && styles.actionDone]} disabled={reminded} onPress={() => remind(item)}>
-                          <Ionicons name={reminded ? 'checkmark-circle' : 'notifications-outline'} size={16} color={reminded ? '#15803D' : '#2563EB'} />
+                        <Pressable accessibilityRole="button" accessibilityState={{ disabled: reminded }} style={[styles.lessonAction, styles.reminderAction, isDark && darkSchedule.reminder, reminded && styles.actionDone]} disabled={reminded} onPress={() => remind(item)}>
+                          <Ionicons name={reminded ? 'checkmark-circle' : 'notifications-outline'} size={16} color={isDark ? reminded ? darkColors.accent : darkColors.link : reminded ? '#15803D' : '#2563EB'} />
                           <Text style={[styles.reminderActionText, reminded && styles.actionDoneText]}>{reminded ? 'Đã nhắc' : 'Nhắc lịch'}</Text>
                         </Pressable>
-                        <Pressable accessibilityRole="button" style={[styles.lessonAction, styles.directionAction]} onPress={() => openCampusMap(item)}>
+                        <Pressable accessibilityRole="button" style={[styles.lessonAction, styles.directionAction, isDark && darkSchedule.direction]} onPress={() => openCampusMap(item)}>
                           <Ionicons name="navigate-outline" size={16} color="#FFFFFF" />
                           <Text style={styles.directionActionText}>Chỉ đường</Text>
                         </Pressable>
@@ -210,6 +212,13 @@ export default function ScheduleScreen() {
     </Screen>
   );
 }
+
+const darkSchedule = StyleSheet.create({
+  card: { flexDirection: 'column', gap: 0, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: darkColors.border, shadowOpacity: 0, elevation: 0 },
+  session: { color: darkColors.accent, fontSize: 11, lineHeight: 15 },
+  reminder: { minHeight: 44, borderRadius: 12, backgroundColor: darkColors.card, borderColor: darkColors.border },
+  direction: { minHeight: 44, borderRadius: 12, backgroundColor: darkColors.primary },
+});
 
 const baseStyles = StyleSheet.create({
   viewSelector: {

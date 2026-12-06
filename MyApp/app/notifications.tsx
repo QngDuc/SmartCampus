@@ -1,13 +1,16 @@
-import { useAdaptiveStyles } from '@/components/theme-provider';
+import { useAdaptiveStyles, useAppTheme } from '@/components/theme-provider';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Screen } from '@/components/campus-ui';
+import { DarkScreenHeading, Screen } from '@/components/campus-ui';
+import { darkColors, darkText } from '@/constants/dark-ui';
 import { latestNotifications } from '@/data/mockData';
 
 export default function NotificationsScreen() {
   const styles = useAdaptiveStyles(baseStyles);
   const [items, setItems] = useState(latestNotifications);
+  const [onlyUnread, setOnlyUnread] = useState(false);
+  const { isDark, darkFontsReady } = useAppTheme();
 
   function markRead(id: number) {
     setItems(items.map(item => (item.id === id ? { ...item, isRead: true } : item)));
@@ -18,12 +21,19 @@ export default function NotificationsScreen() {
   }
 
   const unreadCount = items.filter(item => !item.isRead).length;
+  const visibleItems = isDark && onlyUnread ? items.filter(item => !item.isRead) : items;
 
   return (
     <Screen back>
+      {isDark && <DarkScreenHeading category="TIN TỪ NHÀ TRƯỜNG" title="Thông báo" />}
+      {isDark && <View style={darkNotice.filters}>
+        {[false, true].map((unread) => <Pressable key={String(unread)} accessibilityRole="button" accessibilityState={{ selected: onlyUnread === unread }} onPress={() => setOnlyUnread(unread)} style={[darkNotice.filter, onlyUnread === unread && darkNotice.active]}>
+          <Text style={[darkNotice.label, darkFontsReady && darkText('600')]}>{unread ? 'Chưa đọc' : 'Tất cả'}</Text>
+        </Pressable>)}
+      </View>}
       <View style={styles.headerRow}>
         <View>
-          <Text style={styles.title}>Thông báo</Text>
+          {!isDark && <Text style={styles.title}>Thông báo</Text>}
           <Text style={styles.subTitle}>{unreadCount} thông báo chưa đọc</Text>
         </View>
         {unreadCount > 0 && (
@@ -34,7 +44,8 @@ export default function NotificationsScreen() {
       </View>
 
       <View style={styles.list}>
-        {items.map(item => {
+        {isDark && visibleItems.length === 0 && <Text style={styles.subTitle}>Không có thông báo trong mục này.</Text>}
+        {visibleItems.map(item => {
           const isUnread = !item.isRead;
           return (
             <Pressable
@@ -53,11 +64,12 @@ export default function NotificationsScreen() {
                   isUnread ? styles.iconBoxUnread : styles.iconBoxRead,
                 ]}
               >
+                {isDark ? <Ionicons name="notifications-outline" size={17} color={darkColors.link} /> : <>
                 {item.type === 'grade' && <Ionicons name="school" size={20} color="#2563EB" />}
                 {item.type === 'event' && <Ionicons name="megaphone" size={20} color="#2563EB" />}
                 {item.type === 'system' && (
                   <Ionicons name="settings-sharp" size={20} color="#2563EB" />
-                )}
+                )}</>}
               </View>
 
               <View style={styles.contentCol}>
@@ -81,6 +93,13 @@ export default function NotificationsScreen() {
     </Screen>
   );
 }
+
+const darkNotice = StyleSheet.create({
+  filters: { flexDirection: 'row', gap: 8 },
+  filter: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: darkColors.border, backgroundColor: darkColors.card },
+  active: { backgroundColor: darkColors.primary, borderColor: darkColors.primary },
+  label: { color: darkColors.text, fontSize: 13, fontWeight: '600' },
+});
 
 const baseStyles = StyleSheet.create({
   headerRow: {

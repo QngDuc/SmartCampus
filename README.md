@@ -49,7 +49,7 @@ Dự án gồm hai phần:
 | 🏠 | **Tài khoản** | Trang chủ, đăng nhập, đăng ký, hồ sơ sinh viên |
 | 🗺️ | **Bản đồ khuôn viên** | Xem bản đồ, tìm kiếm địa điểm, xem thông tin địa điểm |
 | 📅 | **Sự kiện & lịch học** | Danh sách sự kiện, thông báo trong ứng dụng, lịch học |
-| 📢 | **Thông báo trường** | Lấy thông báo mới từ RSS của trường |
+| 📢 | **Thông báo trường** | Lấy thông báo mới từ website của trường |
 | 🎯 | **Tra cứu học tập** | Tra thời khóa biểu và kết quả học tập theo mã sinh viên qua website trường |
 | 🗄️ | **Lịch học lưu trữ** | Endpoint lịch học lưu bằng MongoDB |
 
@@ -109,9 +109,8 @@ Thay `<MongoDB connection string>` bằng URI thật của MongoDB local hoặc 
 ### 2️⃣ Chạy API (terminal thứ nhất)
 
 ```powershell
-cd D:\SmartCampus-dev\backend
-npm install
-node server.js
+npm install --prefix backend
+npm run api
 ```
 
 Mặc định API chạy tại `http://localhost:3000`. Mở URL này trong trình duyệt để kiểm tra; API sẽ trả về thông báo server đang hoạt động.
@@ -121,10 +120,12 @@ Mặc định API chạy tại `http://localhost:3000`. Mở URL này trong trì
 ### 3️⃣ Chạy ứng dụng Expo (terminal thứ hai)
 
 ```powershell
-cd D:\SmartCampus-dev\MyApp
-npm install
+npm ci
+npm install --prefix MyApp
 npm start
 ```
+
+Chạy các lệnh trên từ thư mục gốc `SmartCampus`. Cả `npm start` và `npx expo start` đều khởi động Expo trong `MyApp`. Nếu đang mở Metro từ lần chạy trước, dừng tiến trình đó rồi khởi động lại để lấy mã QR mới.
 
 Trong giao diện Expo:
 
@@ -137,23 +138,22 @@ Trong giao diện Expo:
 Có thể chạy web trực tiếp bằng:
 
 ```powershell
-npm run web
+npm --prefix MyApp run web
 ```
 
 ---
 
 ## 🔌 Kết nối API khi chạy app
 
-Mặc định, app gọi API tại `http://localhost:3000`.
+Đăng nhập, thông báo, thời khóa biểu và điểm dùng `EXPO_PUBLIC_API_BASE_URL` trong `MyApp/.env`. Khi biến này chưa được đặt, app dùng `http://localhost:3000`.
 
-- 📢 **Thông báo trường** có thể cấu hình URL bằng biến môi trường `EXPO_PUBLIC_API_BASE_URL` khi chạy Expo. Nếu không đặt, app dùng URL mặc định ở trên.
-- 📅 **Thời khóa biểu và điểm** hiện gọi trực tiếp `http://localhost:3000`.
+Khi chạy web trên cùng máy với backend và dùng Expo Go qua Wi-Fi, thêm `EXPO_PUBLIC_WEB_API_BASE_URL=http://localhost:3000` vào `MyApp/.env`. Bản web ưu tiên biến này, còn Expo Go dùng địa chỉ LAN trong `EXPO_PUBLIC_API_BASE_URL`.
 
 ### 📱 Chạy trên điện thoại thật
 
 `localhost` chỉ phù hợp khi chạy web trên cùng máy. Với điện thoại thật:
 
-1. Dùng **địa chỉ IP nội bộ** của máy tính thay cho `localhost` trong các URL API tương ứng.
+1. Đặt `EXPO_PUBLIC_API_BASE_URL` thành địa chỉ IP nội bộ của máy tính kèm cổng API trong `MyApp/.env`, rồi khởi động lại Expo. Cập nhật địa chỉ này khi Wi-Fi cấp IP mới.
 2. Điện thoại và máy tính phải cùng mạng **Wi-Fi**.
 3. **Firewall** cần cho phép kết nối tới cổng API.
 
@@ -164,7 +164,7 @@ Mặc định, app gọi API tại `http://localhost:3000`.
 | Method | Endpoint | Mô tả |
 |---|---|---|
 | `GET` | `/` | Kiểm tra API đang hoạt động |
-| `GET` | `/api/notices` | Lấy thông báo từ RSS của trường |
+| `GET` | `/api/notices` | Lấy thông báo sinh viên từ RSS hoặc trang danh sách của trường |
 | `GET` | `/api/timetable/:msv` | Tra thời khóa biểu theo mã sinh viên 8 chữ số |
 | `GET` | `/api/grades/:msv` | Tra kết quả học tập theo mã sinh viên 8 chữ số |
 | `GET` | `/api/schedules` | Lấy lịch học từ MongoDB |

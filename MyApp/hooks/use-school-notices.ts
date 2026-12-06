@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { API_BASE_URL } from '@/utils/api-config';
 
 export type SchoolNotice = {
   id: string;
@@ -11,8 +12,6 @@ export type SchoolNotice = {
 type NoticesResponse = {
   notices?: SchoolNotice[];
 };
-
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3000';
 
 export function useSchoolNotices() {
   const [notices, setNotices] = useState<SchoolNotice[]>([]);

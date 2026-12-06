@@ -1,14 +1,16 @@
 # Dependencies
-**/node_modules/
+node_modules/
 
 # Environment files
 .env
 .env.*
+.env*.local
 !.env.example
 !.env.sample
 
 # Expo and Metro local state
 .expo/
+.metro-cache/
 .metro-health-check*
 expo-env.d.ts
 # Created by Expo when started from the repo root; app config is in MyApp/.
@@ -19,12 +21,15 @@ dist/
 build/
 web-build/
 coverage/
+.nyc_output/
+.eslintcache
 *.tsbuildinfo
 
 # Logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.pnpm-debug.log*
 
 # OS files
 .DS_Store

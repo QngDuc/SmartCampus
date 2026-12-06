@@ -1,4 +1,5 @@
-import { useAdaptiveStyles } from '@/components/theme-provider';
+import { useAdaptiveStyles, useAppTheme } from '@/components/theme-provider';
+import { darkColors, darkText } from '@/constants/dark-ui';
 import CampusMap from "@/components/campus-map";
 import NavigationOverlay from "@/components/navigation-overlay";
 import { colors, s } from "@/constants/campus";
@@ -49,6 +50,7 @@ const noPlaces: typeof places = [];
 
 export default function MapScreen() {
   const styles = useAdaptiveStyles(baseStyles);
+  const { isDark, darkFontsReady } = useAppTheme();
   const { width } = useWindowDimensions();
   const wide = width >= 900;
   const [category, setCategory] = useState("Tất cả");
@@ -197,7 +199,7 @@ export default function MapScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.page} edges={["top", "left", "right"]}>
+    <SafeAreaView style={[styles.page, isDark && darkMap.page]} edges={["top", "left", "right"]}>
       <View style={styles.mapArea}>
         <CampusMap
           center={center}
@@ -209,9 +211,9 @@ export default function MapScreen() {
           navigation={nav.camera}
         />
         {!navigationActive && (
-          <View style={styles.controls}>
+          <View style={[styles.controls, isDark && !wide && darkMap.controls]}>
             <Pressable
-              style={styles.round}
+              style={[styles.round, isDark && !wide && darkMap.control]}
               accessibilityRole="button"
               accessibilityLabel="Vị trí của tôi"
               disabled={locating}
@@ -220,11 +222,12 @@ export default function MapScreen() {
               <Ionicons
                 name={locating ? "hourglass-outline" : "locate"}
                 size={23}
-                color={colors.primary}
+                color={isDark ? darkColors.link : colors.primary}
               />
+              {isDark && !wide && <Text style={[darkMap.controlLabel, darkFontsReady && darkText('600')]}>Vị trí của tôi</Text>}
             </Pressable>
             <Pressable
-              style={styles.round}
+              style={[styles.round, isDark && !wide && darkMap.control]}
               accessibilityRole="button"
               accessibilityLabel="Xem toàn trường"
               onPress={() => {
@@ -236,8 +239,9 @@ export default function MapScreen() {
               <Ionicons
                 name="school-outline"
                 size={23}
-                color={colors.primary}
+                color={isDark ? darkColors.link : colors.primary}
               />
+              {isDark && !wide && <Text style={[darkMap.controlLabel, darkFontsReady && darkText('600')]}>Về trường</Text>}
             </Pressable>
           </View>
         )}
@@ -248,26 +252,27 @@ export default function MapScreen() {
       ) : (
         <>
           <View
-            style={[styles.topBar, { left: wide && selected ? 424 : 16 }]}
+            style={[styles.topBar, { left: wide && selected ? 424 : 16 }, isDark && !wide && darkMap.topBar]}
             pointerEvents="box-none"
           >
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Tìm kiếm địa điểm trong trường"
-              style={styles.searchBar}
+              style={[styles.searchBar, isDark && darkMap.search, isDark && wide && { width: 380 }]}
               onPress={() => openPicker("destination")}
             >
-              <Ionicons name="menu" size={23} color="#5F6368" />
-              <Text style={styles.fieldText} numberOfLines={1}>
-                {selected?.name ?? "Tìm kiếm trong khuôn viên"}
-              </Text>
-              <Ionicons name="search" size={23} color="#5F6368" />
+              {!isDark && <Ionicons name="menu" size={23} color="#5F6368" />}
+              {isDark ? <View style={{ flex: 1 }}>
+                <Text style={[darkMap.eyebrow, darkFontsReady && darkText('700')]}>ĐẠI HỌC TÂY NGUYÊN</Text>
+                <Text style={[darkMap.searchTitle, darkFontsReady && darkText('700')]} numberOfLines={1}>{selected?.name ?? 'Bản đồ khuôn viên'}</Text>
+              </View> : <Text style={styles.fieldText} numberOfLines={1}>{selected?.name ?? 'Tìm kiếm trong khuôn viên'}</Text>}
+              <Ionicons name="search" size={isDark ? 19 : 23} color={isDark ? darkColors.link : '#5F6368'} />
             </Pressable>
-            {wide && (
+            {(wide || isDark) && (
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                style={{ flex: 1 }}
+                style={wide ? { flex: 1 } : darkMap.filters}
                 contentContainerStyle={{ gap: 8, alignItems: "center" }}
               >
                 {[
@@ -287,13 +292,15 @@ export default function MapScreen() {
                     style={[
                       styles.chip,
                       category === item && styles.activeChip,
+                      isDark && darkMap.chip,
+                      isDark && category === item && darkMap.activeChip,
                     ]}
                   >
                     <Text
-                      style={{
-                        color: category === item ? "#007C91" : "#3C4043",
+                      style={[{
+                        color: isDark ? darkColors.text : category === item ? "#007C91" : "#3C4043",
                         fontWeight: "600",
-                      }}
+                      }, isDark && { fontSize: 11 }, darkFontsReady && darkText('600')]}
                     >
                       {item}
                     </Text>
@@ -302,6 +309,10 @@ export default function MapScreen() {
               </ScrollView>
             )}
           </View>
+          {isDark && !selected && <View pointerEvents="none" style={darkMap.legend}>
+            <Text style={[darkMap.legendTitle, darkFontsReady && darkText('600')]}>Ranh giới trường · Sơ đồ minh họa</Text>
+            {!wide && <Text style={[darkMap.legendHint, darkFontsReady && darkText()]}>Dùng hai ngón tay để xoay bản đồ trên điện thoại.</Text>}
+          </View>}
           {selected && (
             <View
               style={[
@@ -782,3 +793,19 @@ const baseStyles = StyleSheet.create({
 });
 
 const styles = baseStyles;
+const darkMap = StyleSheet.create({
+  page: { backgroundColor: darkColors.background },
+  topBar: { top: 8, left: 12, right: 12, flexDirection: 'column', gap: 7 },
+  search: { width: '100%', minHeight: 54, borderRadius: 15, borderWidth: 1, borderColor: darkColors.border, backgroundColor: darkColors.card, paddingHorizontal: 12, paddingVertical: 8, elevation: 0, boxShadow: 'none' },
+  eyebrow: { color: darkColors.accent, fontSize: 9, lineHeight: 13, fontWeight: '700' },
+  searchTitle: { color: darkColors.text, fontSize: 16, lineHeight: 22, fontWeight: '700' },
+  filters: { flexGrow: 0 },
+  chip: { minHeight: 44, justifyContent: 'center', borderRadius: 12, paddingHorizontal: 11, paddingVertical: 8, backgroundColor: darkColors.card, borderColor: darkColors.border },
+  activeChip: { backgroundColor: darkColors.primary, borderColor: darkColors.primary },
+  controls: { left: 14, top: 124, right: 'auto', bottom: 'auto', alignItems: 'flex-start', gap: 5 },
+  control: { width: 'auto', minHeight: 44, height: 'auto', paddingHorizontal: 10, flexDirection: 'row', gap: 7, borderRadius: 11, elevation: 0 },
+  controlLabel: { color: darkColors.text, fontSize: 11, fontWeight: '600' },
+  legend: { position: 'absolute', left: 12, right: 12, bottom: 12, padding: 12, gap: 4, borderRadius: 15, borderWidth: 1, borderColor: darkColors.border, backgroundColor: darkColors.card },
+  legendTitle: { color: darkColors.link, fontSize: 12, fontWeight: '600' },
+  legendHint: { color: darkColors.muted, fontSize: 11 },
+});

@@ -10,7 +10,8 @@ import {
   View,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Screen } from '@/components/campus-ui';
+import { DarkScreenHeading, Screen } from '@/components/campus-ui';
+import { darkColors } from '@/constants/dark-ui';
 import { useAuth } from '@/components/auth-provider';
 import {
   calculateGpa,
@@ -74,7 +75,7 @@ function GradeBadge({ letter, compact = false }: { letter: CourseGrade['letter']
         { backgroundColor: palette.bg, borderColor: palette.border },
       ]}
     >
-      <Text style={[styles.gradeBadgeText, compact && styles.gradeBadgeTextCompact, { color: palette.fg }]}>
+      <Text style={[styles.gradeBadgeText, compact && styles.gradeBadgeTextCompact, { color: isDark && letter ? (letter === 'F' ? darkColors.danger : darkColors.accent) : palette.fg }]}>
         {letter ?? (compact ? '—' : 'Chưa có điểm')}
       </Text>
     </View>
@@ -167,7 +168,7 @@ export default function GradesScreen() {
   return (
     <Screen>
       {/* TIÊU ĐỀ TRANG */}
-      <View style={styles.headerRow}>
+      {isDark ? <DarkScreenHeading category="KẾT QUẢ HỌC TẬP" title="Bảng điểm sinh viên" /> : <View style={styles.headerRow}>
         <View style={{ flex: 1 }}>
           <Text style={styles.subGreeting}>KẾT QUẢ HỌC TẬP</Text>
           <Text style={styles.pageTitle}>Bảng điểm sinh viên</Text>
@@ -175,10 +176,10 @@ export default function GradesScreen() {
         <View style={styles.avatarCircle}>
           <Text style={styles.avatarText}>{user?.name?.trim().charAt(0).toUpperCase() ?? '?'}</Text>
         </View>
-      </View>
+      </View>}
 
       {/* THÔNG TIN SINH VIÊN */}
-      <View style={styles.studentCard}>
+      {!isDark && <View style={styles.studentCard}>
         <View style={styles.studentInfoRow}>
           <View style={styles.studentAvatar}>
             <Ionicons name="person" size={20} color="#2563EB" />
@@ -191,18 +192,18 @@ export default function GradesScreen() {
             <Text style={styles.tagStatusText}>Đang học</Text>
           </View>
         </View>
-      </View>
+      </View>}
 
       {/* GPA VÀ TÍN CHỈ */}
       <View style={styles.statsRow}>
-        <View style={styles.statCard}>
+        <View style={[styles.statCard, isDark && darkGrades.stat]}>
           <View style={styles.statTop}>
-            <View style={styles.iconCircleBlue}>
+            {!isDark && <View style={styles.iconCircleBlue}>
               <Ionicons name="school" size={18} color="#2563EB" />
-            </View>
-            <Text style={styles.statLabel}>GPA</Text>
+            </View>}
+            <Text style={[styles.statLabel, isDark && darkGrades.label]}>{isDark ? 'GPA tích lũy' : 'GPA'}</Text>
           </View>
-          <Text style={styles.statValue}>
+          <Text style={[styles.statValue, isDark && darkGrades.value]}>
             {gradeSummary.gpa === null ? '—' : gradeSummary.gpa.toFixed(2)}
           </Text>
           <Text style={styles.statSubText}>
@@ -210,14 +211,14 @@ export default function GradesScreen() {
           </Text>
         </View>
 
-        <View style={styles.statCard}>
+        <View style={[styles.statCard, isDark && darkGrades.stat]}>
           <View style={styles.statTop}>
-            <View style={styles.iconCircleGreen}>
+            {!isDark && <View style={styles.iconCircleGreen}>
               <Ionicons name="ribbon-outline" size={18} color="#16A34A" />
-            </View>
-            <Text style={styles.statLabel}>Tín chỉ</Text>
+            </View>}
+            <Text style={[styles.statLabel, isDark && darkGrades.label]}>Tín chỉ</Text>
           </View>
-          <Text style={styles.statValue}>
+          <Text style={[styles.statValue, isDark && darkGrades.value]}>
             {courses.length === 0 ? '—' : gradeSummary.earnedCredits}
           </Text>
           <Text style={styles.statSubText}>Tín chỉ đã đạt</Text>
@@ -254,7 +255,7 @@ export default function GradesScreen() {
           value={courseSearch}
           onChangeText={setCourseSearch}
           placeholder="Tìm môn học hoặc mã học phần..."
-          placeholderTextColor={isDark ? '#FFFFFF' : '#94A3B8'}
+          placeholderTextColor={isDark ? darkColors.muted : '#94A3B8'}
           style={styles.courseSearchInput}
         />
         {!!courseSearch && (
@@ -463,6 +464,12 @@ const cardShadow = Platform.select({
     shadowOpacity: 0.07,
     shadowRadius: 16,
   },
+});
+
+const darkGrades = StyleSheet.create({
+  stat: { minHeight: 90, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: darkColors.border, shadowOpacity: 0, elevation: 0 },
+  label: { color: darkColors.link, fontSize: 11 },
+  value: { marginTop: 4, fontSize: 24, lineHeight: 32 },
 });
 
 const baseStyles = StyleSheet.create({
