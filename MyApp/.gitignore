@@ -7,8 +7,8 @@
 *.key
 *.pem
 *.mobileprovision
-/ios
-/android
+/ios/
+/android/
 
 # Generated app files
 app-example

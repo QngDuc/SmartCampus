@@ -1,12 +1,14 @@
 # Dependencies
 node_modules/
 
-# Environment files
+# Local environment files
 .env
 .env.*
 .env*.local
 !.env.example
 !.env.sample
+!.env.*.example
+!.env.*.sample
 
 # Expo and Metro local state
 .expo/
@@ -24,13 +26,16 @@ coverage/
 .nyc_output/
 .eslintcache
 *.tsbuildinfo
+*.lcov
 
 # Logs
 npm-debug.*
 yarn-debug.*
 yarn-error.*
 .pnpm-debug.log*
+*.log
 
 # OS files
 .DS_Store
 Thumbs.db
+Desktop.ini
