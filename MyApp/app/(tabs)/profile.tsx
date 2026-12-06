@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Screen } from '@/components/campus-ui';
+import { Screen, ScreenHeading } from '@/components/campus-ui';
 import { useAuth } from '@/components/auth-provider';
 
 type Profile = {
@@ -62,7 +62,7 @@ function showMessage(title: string, message: string) {
 
 export default function ProfileScreen() {
   const s = useAdaptiveStyles(baseStyles);
-  const { isDark, darkFontsReady } = useAppTheme();
+  const { isDark, fontsReady, colors } = useAppTheme();
   const { user, signOut, updateProfile } = useAuth();
   const data = useMemo(() => profileFromUser(user), [user]);
   const [draft, setDraft] = useState<Profile>(() => profileFromUser(user));
@@ -169,16 +169,8 @@ export default function ProfileScreen() {
 
   return (
     <Screen>
-        {isDark && <View style={darkProfile.heading}>
-          <View style={darkProfile.grow}>
-            <Text style={[darkProfile.eyebrow, darkFontsReady && darkText('700')]}>TÀI KHOẢN SINH VIÊN</Text>
-            <Text accessibilityRole="header" style={[darkProfile.title, darkFontsReady && darkText('700')]}>{editing ? 'Chỉnh sửa hồ sơ' : 'Hồ sơ'}</Text>
-          </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Cài đặt" style={darkProfile.iconButton} onPress={() => router.push('/settings')}>
-            <Ionicons name="settings-outline" size={19} color={darkColors.link} />
-          </Pressable>
-        </View>}
-        <View style={[s.header, isDark && darkProfile.header]}>
+        <ScreenHeading category="TÀI KHOẢN SINH VIÊN" title={editing ? 'Chỉnh sửa hồ sơ' : 'Hồ sơ'} settings />
+        <View style={[s.header, darkProfile.header, !isDark && { backgroundColor: colors.subtle, borderColor: colors.border }]}>
           <View style={s.avatarWrap}>
             {data.avatar ? (
               <Image source={{ uri: data.avatar }} style={s.avatar} />
@@ -189,42 +181,36 @@ export default function ProfileScreen() {
               <Ionicons name="camera" size={15} color="#fff" />
             </Pressable>
           </View>
-          <View style={isDark ? darkProfile.grow : darkProfile.center}>
-            <Text style={[s.name, isDark && darkProfile.name]}>{data.name || 'Sinh viên'}</Text>
-            <Text style={[s.id, isDark && darkProfile.meta]}>{data.studentId || '—'}{isDark && data.className ? ` · ${data.className}` : ''}</Text>
+          <View style={darkProfile.grow}>
+            <Text style={[s.name, darkProfile.name]}>{data.name || 'Sinh viên'}</Text>
+            <Text style={[s.id, darkProfile.meta, !isDark && { color: colors.link }]}>{data.studentId || '—'}{data.className ? ` · ${data.className}` : ''}</Text>
           </View>
         </View>
 
         <View style={s.card}>
           <View style={s.cardHeader}>
-            <Text style={s.title}>{isDark ? 'Thông tin học vụ' : 'Thông tin hồ sơ'}</Text>
-            {!editing && !isDark && (
-              <Pressable onPress={edit} style={s.edit} accessibilityRole="button">
-                <Ionicons name="create-outline" size={16} color="#2563EB" />
-                <Text style={s.editText}>Chỉnh sửa</Text>
-              </Pressable>
-            )}
+            <Text style={s.title}>Thông tin học vụ</Text>
           </View>
           {fields.map((field, index) => {
             const value = editing ? draft[field.key] : data[field.key];
             const empty = !value.trim();
             return (
-              <View key={field.key} style={[s.field, index === fields.length - 1 && s.last, isDark && !editing && darkProfile.field]}>
-                <Text style={[s.label, isDark && !editing && darkProfile.label]}>{field.label}</Text>
+              <View key={field.key} style={[s.field, index === fields.length - 1 && s.last, !editing && darkProfile.field]}>
+                <Text style={[s.label, !editing && darkProfile.label, !isDark && { color: colors.muted }]}>{field.label}</Text>
                 {editing && field.editable ? (
                   <TextInput
                     accessibilityLabel={field.label}
                     value={value}
                     onChangeText={text => setDraft(current => ({ ...current, [field.key]: text }))}
                     placeholder={`Nhập ${field.label.toLowerCase()}`}
-                    placeholderTextColor={isDark ? darkColors.muted : undefined}
+                    placeholderTextColor={colors.muted}
                     autoCapitalize={field.key === 'email' ? 'none' : 'words'}
                     keyboardType={field.key === 'email' ? 'email-address' : 'default'}
                     style={s.input}
                   />
                 ) : (
-                  <View style={[s.valueRow, isDark && darkProfile.grow]}>
-                    <Text style={[s.value, empty && s.empty, isDark && darkProfile.value]}>{value || '—'}</Text>
+                  <View style={[s.valueRow, !editing && darkProfile.grow]}>
+                    <Text style={[s.value, empty && s.empty, !editing && darkProfile.value]}>{value || '—'}</Text>
                     {empty && <Ionicons name="alert-circle" size={18} color="#E8A317" accessibilityLabel="Chưa cập nhật" />}
                   </View>
                 )}
@@ -241,8 +227,8 @@ export default function ProfileScreen() {
           )}
         </View>
 
-        {isDark && !editing && <Pressable onPress={edit} style={darkProfile.edit} accessibilityRole="button">
-          <Text style={[darkProfile.editText, darkFontsReady && darkText('600')]}>Chỉnh sửa hồ sơ</Text>
+        {!editing && <Pressable onPress={edit} style={[darkProfile.edit, !isDark && { backgroundColor: colors.card, borderColor: colors.border }]} accessibilityRole="button">
+          <Text style={[darkProfile.editText, !isDark && { color: colors.link }, fontsReady && darkText('600')]}>Chỉnh sửa hồ sơ</Text>
         </Pressable>}
 
         <View style={s.actions}>
@@ -289,8 +275,6 @@ const baseStyles = StyleSheet.create({
   card: { paddingHorizontal: 16, paddingVertical: 7, borderRadius: 18, backgroundColor: '#fff', borderWidth: 1, borderColor: '#EEF2F7', shadowColor: '#0F172A', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 8, elevation: 2 },
   cardHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { color: '#172554', fontSize: 15, fontWeight: '800' },
-  edit: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 7, borderRadius: 9, backgroundColor: '#EFF6FF' },
-  editText: { color: '#2563EB', fontSize: 12, fontWeight: '700' },
   field: { minHeight: 50, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
   last: { borderBottomWidth: 0 },
   label: { color: '#94A3B8', fontSize: 12 },
@@ -311,12 +295,7 @@ const baseStyles = StyleSheet.create({
 });
 
 const darkProfile = StyleSheet.create({
-  heading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   grow: { flex: 1, minWidth: 0 },
-  center: { alignItems: 'center' },
-  eyebrow: { color: darkColors.accent, fontSize: 11, lineHeight: 15, fontWeight: '700' },
-  title: { color: darkColors.text, fontSize: 28, lineHeight: 36, fontWeight: '700' },
-  iconButton: { width: 44, height: 44, borderRadius: 13, borderWidth: 1, borderColor: darkColors.border, backgroundColor: darkColors.card, alignItems: 'center', justifyContent: 'center' },
   header: { flexDirection: 'row', minHeight: 82, gap: 14, padding: 10, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: darkColors.border, backgroundColor: darkColors.subtle },
   name: { fontSize: 20 },
   meta: { color: darkColors.link, fontSize: 12 },

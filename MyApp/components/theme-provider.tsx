@@ -4,32 +4,21 @@ import {
   useEffect,
   useMemo,
   useState,
+  useCallback,
   type ReactNode,
 } from "react";
 import { Platform, StyleSheet, useColorScheme } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { useFonts } from "expo-font";
 import { darkColors, darkFontAssets, darkText } from "@/constants/dark-ui";
+import { lightColors } from "@/constants/light-ui";
 import type { TextStyle } from "react-native";
 export type ThemeMode = "system" | "light" | "dark";
-const palettes = {
-  light: {
-    background: "#F1F5F9",
-    card: "#FFFFFF",
-    text: "#0F172A",
-    muted: "#64748B",
-    border: "#E2E8F0",
-    input: "#F8FAFC",
-    primary: "#2563EB",
-    subtle: "#EFF6FF",
-  },
-  dark: darkColors,
-};
-type Palette = typeof palettes.light;
+type Palette = Omit<typeof lightColors, "accentSurface" | "inputBorder">;
 type Value = {
   mode: ThemeMode;
   isDark: boolean;
-  darkFontsReady: boolean;
+  fontsReady: boolean;
   colors: Palette;
   setMode: (m: ThemeMode) => void;
 };
@@ -55,7 +44,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       ok = false;
     };
   }, []);
-  const setMode = (m: ThemeMode) => {
+  const setMode = useCallback((m: ThemeMode) => {
     setM(m);
     try {
       const p =
@@ -64,18 +53,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           : SecureStore.setItemAsync(KEY, m);
       void p.catch(() => {});
     } catch {}
-  };
+  }, []);
   const isDark = mode === "dark" || (mode === "system" && sys === "dark"),
-    colors = isDark ? palettes.dark : palettes.light;
+    colors = isDark ? darkColors : lightColors;
   const value = useMemo(
     () => ({
       mode,
       isDark,
       colors,
       setMode,
-      darkFontsReady: isDark && fontsLoaded,
+      fontsReady: fontsLoaded,
     }),
-    [mode, isDark, fontsLoaded],
+    [mode, isDark, colors, setMode, fontsLoaded],
   );
   return <C.Provider value={value}>{children}</C.Provider>;
 }
@@ -140,10 +129,47 @@ function adaptDarkColor(property: string, value: unknown): unknown {
   return value;
 }
 
+const lightTextColors: Record<string, string> = {
+  '#0F172A': lightColors.text,
+  '#111827': lightColors.text,
+  '#1E293B': lightColors.text,
+  '#334155': lightColors.text,
+  '#475569': lightColors.muted,
+  '#64748B': lightColors.muted,
+  '#94A3B8': lightColors.muted,
+  '#1D4ED8': lightColors.link,
+  '#2563EB': lightColors.link,
+  '#1E40AF': lightColors.link,
+  '#15803D': lightColors.accent,
+  '#166534': lightColors.accent,
+};
+const lightBackgroundColors: Record<string, string> = {
+  '#F1F5F9': lightColors.background,
+  '#F8FAFC': lightColors.input,
+  '#EFF6FF': lightColors.subtle,
+  '#DBEAFE': lightColors.subtle,
+  '#1D4ED8': lightColors.primary,
+  '#2563EB': lightColors.primary,
+};
+const lightBorderColors: Record<string, string> = {
+  '#CBD5E1': lightColors.border,
+  '#E2E8F0': lightColors.border,
+  '#93C5FD': lightColors.inputBorder,
+  '#2563EB': lightColors.primary,
+};
+
+function adaptLightColor(property: string, value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  const colors = property === 'color' ? lightTextColors
+    : property === 'backgroundColor' ? lightBackgroundColors
+      : lightBorderColors;
+  return colors[value.toUpperCase()] ?? value;
+}
+
 export function useAdaptiveStyles<T extends object>(base: T): T {
-  const { isDark, darkFontsReady } = useAppTheme();
+  const { isDark, fontsReady } = useAppTheme();
   return useMemo(() => {
-    if (!isDark) return base;
+    const adaptColor = isDark ? adaptDarkColor : adaptLightColor;
     const adapted: Record<string, unknown> = {};
     for (const [name, style] of Object.entries(base)) {
       const flat = StyleSheet.flatten(style as never) as Record<
@@ -159,10 +185,10 @@ export function useAdaptiveStyles<T extends object>(base: T): T {
         "color",
       ]) {
         if (property in next)
-          next[property] = adaptDarkColor(property, next[property]);
+          next[property] = adaptColor(property, next[property]);
       }
       if (
-        darkFontsReady &&
+        fontsReady &&
         typeof flat.fontSize === "number" &&
         !flat.fontFamily
       ) {
@@ -174,5 +200,5 @@ export function useAdaptiveStyles<T extends object>(base: T): T {
       adapted[name] = next;
     }
     return StyleSheet.create(adapted as never) as T;
-  }, [base, isDark, darkFontsReady]);
+  }, [base, isDark, fontsReady]);
 }

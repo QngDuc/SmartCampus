@@ -1,5 +1,4 @@
-import { useAppTheme } from '@/components/theme-provider';
-import { useAdaptiveStyles } from '@/components/theme-provider';
+import { useAdaptiveStyles, useAppTheme } from '@/components/theme-provider';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -11,7 +10,7 @@ import {
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { DarkScreenHeading, Screen } from '@/components/campus-ui';
+import { ScreenHeading, Screen } from '@/components/campus-ui';
 import { darkColors } from '@/constants/dark-ui';
 import { s } from '@/constants/campus';
 import { canRoute } from '@/data/campusRouting';
@@ -53,7 +52,7 @@ function scheduleDate(item: TimetableItem) {
 }
 
 export default function ScheduleScreen() {
-  const { isDark } = useAppTheme();
+  const { isDark, colors } = useAppTheme();
   const styles = useAdaptiveStyles(baseStyles);
   const { timetable, isSyncing, syncErrors } = useAuth();
   const scheduleList = timetable?.schedules ?? [];
@@ -111,7 +110,7 @@ export default function ScheduleScreen() {
 
   return (
     <Screen>
-      {isDark ? <DarkScreenHeading category="LỊCH HỌC" title="Thời khóa biểu" /> : <Text style={s.title}>Thời khóa biểu</Text>}
+      <ScreenHeading category="LỊCH HỌC" title="Thời khóa biểu" settings={!isDark} />
 
       <View style={styles.viewSelector}>
         {([
@@ -179,23 +178,17 @@ export default function ScheduleScreen() {
                 const reminderId = `${item.date}-${item.subject}-${item.session}`;
                 const reminded = reminders.includes(reminderId);
                 return (
-                  <View key={`${item.subject}-${item.session}-${index}`} style={[styles.lessonCard, isDark && darkSchedule.card]}>
-                    {!isDark && <View style={[styles.lessonAccent, styles[`accent${index % 4}` as 'accent0' | 'accent1' | 'accent2' | 'accent3']]} />}
-                    {!isDark && <View style={styles.lessonTimeColumn}>
-                      <Text style={styles.lessonSession}>{item.session}</Text>
-                      {!!item.period && <Text style={styles.lessonPeriod}>Tiết {item.period}</Text>}
-                    </View>}
+                  <View key={`${item.subject}-${item.session}-${index}`} style={[styles.lessonCard, darkSchedule.card, !isDark && { borderColor: colors.border }]}>
                     <View style={styles.lessonDetails}>
-                      {isDark && <Text style={[styles.lessonSession, darkSchedule.session]}>{item.session}{item.period ? ` · Tiết ${item.period}` : ''}</Text>}
+                      <Text style={[styles.lessonSession, darkSchedule.session, !isDark && { color: colors.accent }]}>{item.session}{item.period ? ` · Tiết ${item.period}` : ''}</Text>
                       <Text style={styles.lessonSubject}>{item.subject}</Text>
-                      <Text style={styles.lessonRoom}>{item.room ? `${isDark ? '' : '⌖  '}Phòng ${item.room}` : 'Phòng chưa cập nhật'}{isDark && item.teacher ? ` · ${item.teacher}` : !isDark && item.period ? ` · Tiết ${item.period}` : ''}</Text>
-                      {!isDark && !!item.teacher && <Text style={styles.lessonTeacher}>{item.teacher}</Text>}
+                      <Text style={styles.lessonRoom}>{item.room ? `Phòng ${item.room}` : 'Phòng chưa cập nhật'}{item.teacher ? ` · ${item.teacher}` : ''}</Text>
                       <View style={styles.lessonActions}>
                         <Pressable accessibilityRole="button" accessibilityState={{ disabled: reminded }} style={[styles.lessonAction, styles.reminderAction, isDark && darkSchedule.reminder, reminded && styles.actionDone]} disabled={reminded} onPress={() => remind(item)}>
-                          <Ionicons name={reminded ? 'checkmark-circle' : 'notifications-outline'} size={16} color={isDark ? reminded ? darkColors.accent : darkColors.link : reminded ? '#15803D' : '#2563EB'} />
+                          <Ionicons name={reminded ? 'checkmark-circle' : 'notifications-outline'} size={16} color={reminded ? colors.accent : colors.link} />
                           <Text style={[styles.reminderActionText, reminded && styles.actionDoneText]}>{reminded ? 'Đã nhắc' : 'Nhắc lịch'}</Text>
                         </Pressable>
-                        <Pressable accessibilityRole="button" style={[styles.lessonAction, styles.directionAction, isDark && darkSchedule.direction]} onPress={() => openCampusMap(item)}>
+                        <Pressable accessibilityRole="button" style={[styles.lessonAction, styles.directionAction, darkSchedule.direction, !isDark && { backgroundColor: colors.primary }]} onPress={() => openCampusMap(item)}>
                           <Ionicons name="navigate-outline" size={16} color="#FFFFFF" />
                           <Text style={styles.directionActionText}>Chỉ đường</Text>
                         </Pressable>
@@ -260,18 +253,10 @@ const baseStyles = StyleSheet.create({
   agendaGroup: { gap: 10, marginTop: 14 },
   dateHeading: { color: '#64748B', fontSize: 14, fontWeight: '600', textTransform: 'capitalize' },
   lessonCard: { flexDirection: 'row', alignItems: 'stretch', gap: 12, padding: 14, borderRadius: 20, backgroundColor: '#FFFFFF', shadowColor: '#0F172A', shadowOpacity: 0.04, shadowRadius: 12, elevation: 1 },
-  lessonAccent: { width: 4, borderRadius: 3, backgroundColor: '#2563EB' },
-  accent0: { backgroundColor: '#2563EB' },
-  accent1: { backgroundColor: '#EC4899' },
-  accent2: { backgroundColor: '#8B5CF6' },
-  accent3: { backgroundColor: '#14B8A6' },
-  lessonTimeColumn: { width: 66, justifyContent: 'flex-start', paddingTop: 1 },
   lessonSession: { color: '#0F172A', fontSize: 14, fontWeight: '700' },
-  lessonPeriod: { marginTop: 4, color: '#64748B', fontSize: 12 },
   lessonDetails: { flex: 1, gap: 5 },
   lessonSubject: { color: '#1E293B', fontSize: 15, lineHeight: 21, fontWeight: '700' },
   lessonRoom: { color: '#64748B', fontSize: 12, lineHeight: 17 },
-  lessonTeacher: { color: '#64748B', fontSize: 12 },
   lessonActions: { flexDirection: 'row', gap: 8, marginTop: 5 },
   lessonAction: { flex: 1, minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderRadius: 9 },
   reminderAction: { borderWidth: 1, borderColor: '#BFDBFE', backgroundColor: '#EFF6FF' },
@@ -284,5 +269,3 @@ const baseStyles = StyleSheet.create({
   emptyTitle: { color: '#0F172A', fontSize: 15, fontWeight: '700' },
   emptyText: { color: '#64748B', fontSize: 13, textAlign: 'center' },
 });
-
-const styles = baseStyles;

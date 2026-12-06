@@ -1,7 +1,5 @@
-import { useAppTheme } from '@/components/theme-provider';
-import { useAdaptiveStyles } from '@/components/theme-provider';
+import { useAdaptiveStyles, useAppTheme } from '@/components/theme-provider';
 import {
-  ActivityIndicator,
   Image,
   Platform,
   Pressable,
@@ -14,6 +12,7 @@ import { router, type Href } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image as DesignImage } from 'expo-image';
 import { darkColors, darkText } from '@/constants/dark-ui';
+import { lightColors } from '@/constants/light-ui';
 import { Screen } from '@/components/campus-ui';
 import { useAuth } from '@/components/auth-provider';
 import { calculateGpa, classifyGpa, parseCourseGrades } from '@/utils/academic';
@@ -24,11 +23,7 @@ import {
 
 type QuickAction = {
   label: string;
-  icon: React.ComponentProps<typeof Ionicons>['name'];
   route: Href;
-  tint: string;
-  color: string;
-  badge?: number;
 };
 
 const darkShortcutIcons = [
@@ -39,17 +34,27 @@ const darkShortcutIcons = [
   [require('@/assets/dark-ui/home-bell.svg'), 12.508, 15.675],
   [require('@/assets/dark-ui/shortcut-gpa.svg'), 10.925, 15.675],
 ] as const;
+const lightShortcutIcons = [
+  require('@/assets/light-ui/shortcut-grades.svg'),
+  require('@/assets/light-ui/shortcut-schedule.svg'),
+  require('@/assets/light-ui/shortcut-map.svg'),
+  require('@/assets/light-ui/shortcut-events.svg'),
+  require('@/assets/light-ui/home-bell.svg'),
+  require('@/assets/light-ui/shortcut-gpa.svg'),
+];
+
 const QUICK_ACTIONS: QuickAction[] = [
-  { label: 'Điểm', icon: 'stats-chart-outline', route: '/(tabs)/grades', tint: '#EFF6FF', color: '#2563EB' },
-  { label: 'TKB', icon: 'calendar-outline', route: '/(tabs)/schedule', tint: '#F0FDF4', color: '#16A34A' },
-  { label: 'Bản đồ', icon: 'map-outline', route: '/(tabs)/map', tint: '#FFFBEB', color: '#D97706' },
-  { label: 'Sự kiện', icon: 'megaphone-outline', route: '/(tabs)/events', tint: '#F5F3FF', color: '#7C3AED' },
-  { label: 'Thông báo', icon: 'notifications-outline', route: '/notifications', tint: '#FFF1F2', color: '#E11D48', badge: 3 },
-  { label: 'GPA', icon: 'calculator-outline', route: '/(tabs)/grades', tint: '#ECFEFF', color: '#0891B2' },
+  { label: 'Điểm', route: '/(tabs)/grades' },
+  { label: 'TKB', route: '/(tabs)/schedule' },
+  { label: 'Bản đồ', route: '/(tabs)/map' },
+  { label: 'Sự kiện', route: '/(tabs)/events' },
+  { label: 'Thông báo', route: '/notifications' },
+  { label: 'GPA', route: '/(tabs)/grades' },
 ];
 
 export default function HomeScreen() {
-  const { isDark, darkFontsReady } = useAppTheme();
+  const { isDark, fontsReady, colors } = useAppTheme();
+  const design = isDark ? darkHome : lightHome;
   const styles = useAdaptiveStyles(baseStyles);
   const { user, grades, timetable, isSyncing } = useAuth();
   const gradeSummary = calculateGpa(grades ? parseCourseGrades(grades.tables) : []);
@@ -60,208 +65,10 @@ export default function HomeScreen() {
   // Lớp: chỉ hiển thị nếu dữ liệu user có trường này (đổi tên trường cho khớp với model của bạn)
   const className = (user as { className?: string } | null)?.className;
 
-  // Chia thao tác nhanh thành các hàng 4 cột, hàng cuối được bù ô trống để căn đều
-  const actionRows: (QuickAction | null)[][] = [];
-  for (let i = 0; i < QUICK_ACTIONS.length; i += 4) {
-    const row: (QuickAction | null)[] = QUICK_ACTIONS.slice(i, i + 4);
-    while (row.length < 4) row.push(null);
-    actionRows.push(row);
-  }
-  const lessonGradient = `linear-gradient(90deg, #1B3479, #203C95)`;
+  const lessonGradient = isDark ? 'linear-gradient(90deg, #1B3479, #203C95)'
+    : 'linear-gradient(90deg, #ECF3FF, #D7E8FF)';
 
-  return (
-    <Screen>
-      {isDark && <View style={darkHome.header}>
-        <View style={darkHome.flex}>
-          <Text style={[darkHome.eyebrow, darkFontsReady && darkText('700')]}>TRƯỜNG ĐẠI HỌC TÂY NGUYÊN</Text>
-          <Text accessibilityRole="header" style={[darkHome.heading, darkFontsReady && darkText('700')]}>Smart Campus</Text>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Mở danh sách thông báo" style={darkHome.iconButton} onPress={() => router.push('/notifications')}>
-          <DesignImage source={require('@/assets/dark-ui/home-bell.svg')} style={{ width: 12.508, height: 15.675 }} />
-        </Pressable>
-      </View>}
-      {/* 1. THẺ SINH VIÊN */}
-      {isDark ? <Pressable accessibilityRole="button" accessibilityLabel="Mở hồ sơ cá nhân" onPress={() => router.navigate('/(tabs)/profile')}>
-        <Text style={[darkHome.greeting, darkFontsReady && darkText('700')]}>Chào {user?.name ?? 'bạn'}!</Text>
-        <Text style={[darkHome.meta, darkFontsReady && darkText()]}>MSSV {user?.studentId ?? '—'}{className ? ` · ${className}` : ''}</Text>
-      </Pressable> : <View style={styles.heroCard}>
-        {/* Họa tiết nhẹ, bị cắt theo góc bo của thẻ */}
-        <View style={styles.heroDecorClip} pointerEvents="none">
-          <View style={styles.heroDecorLarge} />
-          <View style={styles.heroDecorSmall} />
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Mở hồ sơ cá nhân"
-          style={({ pressed }) => [styles.heroRow, pressed && styles.pressed]}
-          onPress={() => router.navigate('/(tabs)/profile')}
-        >
-          <View style={styles.avatarButton}>
-            <Text style={styles.avatarLetter}>
-              {user?.name?.trim().charAt(0).toUpperCase() ?? '?'}
-            </Text>
-          </View>
-
-          <View style={styles.studentInfo}>
-            <Text style={styles.userName} numberOfLines={1}>
-              {user?.name ?? 'Sinh viên'}
-            </Text>
-            <Text style={styles.studentCode}>MSV: {user?.studentId ?? '—'}</Text>
-            {className ? <Text style={styles.studentCode}>Lớp: {className}</Text> : null}
-          </View>
-
-          <View style={styles.chevronCircle}>
-            <Ionicons name="chevron-forward" size={16} color="#2563EB" />
-          </View>
-        </Pressable>
-      </View>}
-
-      {isDark && <Pressable accessibilityRole="button" accessibilityLabel="Mở thời khóa biểu hôm nay" onPress={() => router.push('/(tabs)/schedule')}
-        style={[darkHome.lesson, Platform.OS === 'web' ? { backgroundImage: lessonGradient } : { experimental_backgroundImage: lessonGradient }]}>
-        <DesignImage source={require('@/assets/dark-ui/home-contours.svg')} style={darkHome.contours} />
-        <Text style={[darkHome.eyebrow, darkFontsReady && darkText('700')]}>TIẾT HỌC TIẾP THEO</Text>
-        <Text style={[darkHome.subject, darkFontsReady && darkText('700')]}>{nextLesson?.subject ?? (isSyncing && !timetable ? 'Đang đồng bộ thời khóa biểu…' : 'Không có lịch học hôm nay')}</Text>
-        {nextLesson && <View style={darkHome.inline}>
-          <DesignImage source={require('@/assets/dark-ui/home-pin.svg')} style={{ width: 11.125, height: 13 }} />
-          <Text style={[darkHome.lessonMeta, darkFontsReady && darkText()]}>{[nextLesson.date, nextLesson.period && `Tiết ${nextLesson.period}`, nextLesson.room && `P. ${nextLesson.room}`].filter(Boolean).join(' · ')}</Text>
-        </View>}
-        <View style={[darkHome.inline, darkHome.lessonLink]}>
-          <Text style={[darkHome.link, darkFontsReady && darkText('600')]}>Xem lịch học</Text>
-          <DesignImage source={require('@/assets/dark-ui/home-arrow.svg')} style={{ width: 11.867, height: 9.2 }} />
-        </View>
-      </Pressable>}
-
-      {/* 2. HAI THẺ THỐNG KÊ GPA VÀ TÍN CHỈ */}
-      <View style={styles.statsRow}>
-        {/* Thẻ GPA */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Xem chi tiết GPA"
-          style={({ pressed }) => [styles.statCard, isDark && darkHome.stat, pressed && styles.pressed]}
-          onPress={() => router.push('/(tabs)/grades')}
-        >
-          <View style={styles.statTop}>
-            {!isDark && <View style={styles.iconCircleBlue}>
-              <Ionicons name="school" size={18} color="#2563EB" />
-            </View>}
-            <Text style={[styles.statLabel, isDark && darkHome.statLabel]}>{isDark ? 'GPA tích lũy' : 'GPA'}</Text>
-          </View>
-          <Text style={[styles.statValue, isDark && darkHome.statValue]}>
-            {gradeSummary.gpa === null ? '—' : gradeSummary.gpa.toFixed(2)}
-          </Text>
-          <Text style={styles.statCaption}>
-            {gradeSummary.gpa !== null
-              ? `Xếp loại ${classifyGpa(gradeSummary.gpa)}`
-              : isSyncing
-                ? 'Đang đồng bộ điểm…'
-                : grades
-                  ? 'Chưa đọc được điểm chữ'
-                  : 'Chưa có dữ liệu điểm'}
-          </Text>
-        </Pressable>
-
-        {/* Thẻ Tín chỉ */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Xem chi tiết Tín chỉ"
-          style={({ pressed }) => [styles.statCard, isDark && darkHome.stat, pressed && styles.pressed]}
-          onPress={() => router.push('/(tabs)/grades')}
-        >
-          <View style={styles.statTop}>
-            {!isDark && <View style={styles.iconCircleGreen}>
-              <Ionicons name="ribbon-outline" size={18} color="#16A34A" />
-            </View>}
-            <Text style={[styles.statLabel, isDark && darkHome.statLabel]}>Tín chỉ</Text>
-          </View>
-          <Text style={[styles.statValue, isDark && darkHome.statValue]}>
-            {gradeSummary.gpa === null ? '—' : gradeSummary.earnedCredits}
-          </Text>
-          <Text style={styles.statCaption}>Số tín chỉ đã tích lũy</Text>
-        </Pressable>
-      </View>
-
-      {/* 3. LỊCH HỌC HÔM NAY */}
-      {!isDark && <><View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Hôm nay</Text>
-      </View>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Mở thời khóa biểu hôm nay"
-        style={({ pressed }) => [styles.todayCard, pressed && styles.pressed]}
-        onPress={() => router.push('/(tabs)/schedule')}
-      >
-        <View style={styles.yellowIndicator} />
-        {isSyncing && !timetable ? (
-          <View style={styles.todayContentCol}>
-            <ActivityIndicator size="small" color="#2563EB" />
-            <Text style={styles.todayLocation}>Đang đồng bộ thời khóa biểu…</Text>
-          </View>
-        ) : (
-          <>
-            <View style={styles.todayTimeCol}>
-              <Text style={styles.todayTimeStart}>{nextLesson?.session ?? 'Hôm nay'}</Text>
-              <Text style={styles.todayTimeEnd}>
-                {nextLesson?.period ? `Tiết ${nextLesson.period}` : ''}
-              </Text>
-            </View>
-            <View style={styles.todayContentCol}>
-              <Text style={styles.todaySubject} numberOfLines={2}>
-                {nextLesson?.subject ?? 'Không có lịch học hôm nay'}
-              </Text>
-              <Text style={styles.todayLocation}>
-                {nextLesson
-                  ? `Phòng ${nextLesson.room || 'chưa cập nhật'}`
-                  : timetable
-                    ? 'Thời khóa biểu đã được đồng bộ'
-                    : 'Chưa có dữ liệu thời khóa biểu'}
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
-          </>
-        )}
-      </Pressable></>}
-
-      {/* 4. THAO TÁC NHANH */}
-      <View style={!isDark && styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Thao tác nhanh</Text>
-      </View>
-
-      <View style={!isDark && styles.quickActionsContainer}>
-        {(isDark ? [QUICK_ACTIONS] : actionRows).map((row, rowIndex) => (
-          <View
-            key={rowIndex}
-            style={[styles.quickActionsRow, rowIndex > 0 && styles.quickActionsRowGap]}
-          >
-            {row.map((action, colIndex) =>
-              action ? (
-                <Pressable
-                  key={action.label}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Mở ${action.label}`}
-                  style={({ pressed }) => [styles.quickActionItem, pressed && styles.pressed]}
-                  onPress={() => router.push(action.route)}
-                >
-                  <View style={isDark ? darkHome.iconButton : [styles.actionIconCircle, { backgroundColor: action.tint }]}>
-                    {isDark ? <DesignImage source={darkShortcutIcons[colIndex][0]} style={{ width: darkShortcutIcons[colIndex][1], height: darkShortcutIcons[colIndex][2] }} />
-                      : <Ionicons name={action.icon} size={22} color={action.color} />}
-                    {!isDark && action.badge ? (
-                      <View style={styles.badgeCountCircle}>
-                        <Text style={styles.badgeCountText}>{action.badge}</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                  <Text style={[styles.actionLabel, isDark && darkHome.shortcutLabel]}>{isDark && action.label === 'GPA' ? 'Tính GPA' : action.label}</Text>
-                </Pressable>
-              ) : (
-                <View key={`empty-${colIndex}`} style={styles.quickActionItem} />
-              ),
-            )}
-          </View>
-        ))}
-      </View>
-
-      {/* 5. SỰ KIỆN SẮP TỚI */}
+  const events = (<>
       <View style={styles.sectionHeaderBetween}>
         <Text style={styles.sectionTitle}>Sự kiện sắp tới</Text>
         <Pressable
@@ -323,6 +130,107 @@ export default function HomeScreen() {
         ))}
       </ScrollView>
 
+  </>);
+
+  return (
+    <Screen>
+      <View style={design.header}>
+        <View style={design.flex}>
+          <Text style={[design.eyebrow, fontsReady && darkText('700')]}>TRƯỜNG ĐẠI HỌC TÂY NGUYÊN</Text>
+          <Text accessibilityRole="header" style={[design.heading, fontsReady && darkText('700')]}>Smart Campus</Text>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Mở danh sách thông báo" style={design.iconButton} onPress={() => router.push('/notifications')}>
+          <DesignImage source={isDark ? require('@/assets/dark-ui/home-bell.svg') : require('@/assets/light-ui/home-bell.svg')} style={{ width: 12.508, height: 15.675 }} />
+        </Pressable>
+      </View>
+      {/* 1. THẺ SINH VIÊN */}
+      <Pressable accessibilityRole="button" accessibilityLabel="Mở hồ sơ cá nhân" onPress={() => router.navigate('/(tabs)/profile')}>
+        <Text style={[design.greeting, fontsReady && darkText('700')]}>Chào {user?.name ?? 'bạn'}!</Text>
+        <Text style={[design.meta, fontsReady && darkText()]}>MSSV {user?.studentId ?? '—'}{className ? ` · ${className}` : ''}</Text>
+      </Pressable>
+
+      <Pressable accessibilityRole="button" accessibilityLabel="Mở thời khóa biểu hôm nay" onPress={() => router.push('/(tabs)/schedule')}
+        style={[design.lesson, Platform.OS === 'web' ? { backgroundImage: lessonGradient } : { experimental_backgroundImage: lessonGradient }]}>
+        <DesignImage source={isDark ? require('@/assets/dark-ui/home-contours.svg') : require('@/assets/light-ui/home-contours.svg')} style={design.contours} />
+        <Text style={[design.eyebrow, fontsReady && darkText('700')]}>TIẾT HỌC TIẾP THEO</Text>
+        <Text style={[design.subject, fontsReady && darkText('700')]}>{nextLesson?.subject ?? (isSyncing && !timetable ? 'Đang đồng bộ thời khóa biểu…' : 'Không có lịch học hôm nay')}</Text>
+        {nextLesson && <View style={design.inline}>
+          <DesignImage source={isDark ? require('@/assets/dark-ui/home-pin.svg') : require('@/assets/light-ui/home-pin.svg')} style={{ width: 11.125, height: 13 }} />
+          <Text style={[design.lessonMeta, fontsReady && darkText()]}>{[nextLesson.date, nextLesson.period && `Tiết ${nextLesson.period}`, nextLesson.room && `P. ${nextLesson.room}`].filter(Boolean).join(' · ')}</Text>
+        </View>}
+        <View style={[design.inline, design.lessonLink]}>
+          <Text style={[design.link, fontsReady && darkText('600')]}>Xem lịch học</Text>
+          <DesignImage source={isDark ? require('@/assets/dark-ui/home-arrow.svg') : require('@/assets/light-ui/home-arrow.svg')} style={{ width: 11.867, height: 9.2 }} />
+        </View>
+      </Pressable>
+
+      {/* 2. HAI THẺ THỐNG KÊ GPA VÀ TÍN CHỈ */}
+      <View style={[styles.statsRow, !isDark && { marginTop: 0, gap: 8 }]}>
+        {/* Thẻ GPA */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Xem chi tiết GPA"
+          style={({ pressed }) => [styles.statCard, design.stat, pressed && styles.pressed]}
+          onPress={() => router.push('/(tabs)/grades')}
+        >
+          <View style={styles.statTop}>
+            <Text style={[styles.statLabel, design.statLabel]}>GPA tích lũy</Text>
+          </View>
+          <Text style={[styles.statValue, design.statValue]}>
+            {gradeSummary.gpa === null ? '—' : gradeSummary.gpa.toFixed(2)}
+          </Text>
+          <Text style={styles.statCaption}>
+            {gradeSummary.gpa !== null
+              ? `Xếp loại ${classifyGpa(gradeSummary.gpa)}`
+              : isSyncing
+                ? 'Đang đồng bộ điểm…'
+                : grades
+                  ? 'Chưa đọc được điểm chữ'
+                  : 'Chưa có dữ liệu điểm'}
+          </Text>
+        </Pressable>
+
+        {/* Thẻ Tín chỉ */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Xem chi tiết Tín chỉ"
+          style={({ pressed }) => [styles.statCard, design.stat, pressed && styles.pressed]}
+          onPress={() => router.push('/(tabs)/grades')}
+        >
+          <View style={styles.statTop}>
+            <Text style={[styles.statLabel, design.statLabel]}>Tín chỉ</Text>
+          </View>
+          <Text style={[styles.statValue, design.statValue]}>
+            {gradeSummary.gpa === null ? '—' : gradeSummary.earnedCredits}
+          </Text>
+          <Text style={styles.statCaption}>Số tín chỉ đã tích lũy</Text>
+        </Pressable>
+      </View>
+
+      <Text style={styles.sectionTitle}>Thao tác nhanh</Text>
+
+      <View style={styles.quickActionsRow}>
+        {QUICK_ACTIONS.map((action, index) => {
+          const [darkIcon, width, height] = darkShortcutIcons[index];
+          return (
+            <Pressable
+              key={action.label}
+              accessibilityRole="button"
+              accessibilityLabel={action.label}
+              style={({ pressed }) => [styles.quickActionItem, pressed && styles.pressed]}
+              onPress={() => router.push(action.route)}
+            >
+              <View style={design.iconButton}>
+                <DesignImage source={isDark ? darkIcon : lightShortcutIcons[index]} style={{ width, height }} />
+              </View>
+              <Text style={[styles.actionLabel, design.shortcutLabel]}>{action.label === 'GPA' ? 'Tính GPA' : action.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {isDark && events}
+
       {/* 6. THÔNG BÁO MỚI NHẤT */}
       <View style={styles.sectionHeaderBetween}>
         <Text style={styles.sectionTitle}>Thông báo mới nhất</Text>
@@ -331,7 +239,7 @@ export default function HomeScreen() {
           accessibilityLabel="Mở danh sách thông báo"
           onPress={() => router.push('/notifications')}
         >
-          <Ionicons name="chevron-forward" size={18} color="#64748B" />
+          {isDark ? <Ionicons name="chevron-forward" size={18} color={colors.muted} /> : <Text style={styles.viewAllLink}>Xem tất cả</Text>}
         </Pressable>
       </View>
 
@@ -364,11 +272,13 @@ export default function HomeScreen() {
                   isUnread ? styles.iconBoxUnread : styles.iconBoxRead,
                 ]}
               >
+                {!isDark ? <DesignImage source={require('@/assets/light-ui/home-bell.svg')} style={{ width: 12.508, height: 15.675 }} /> : <>
                 {item.type === 'grade' && <Ionicons name="school" size={20} color="#2563EB" />}
                 {item.type === 'event' && <Ionicons name="megaphone" size={20} color="#2563EB" />}
                 {item.type === 'system' && (
                   <Ionicons name="settings-sharp" size={20} color="#2563EB" />
                 )}
+                </>}
               </View>
 
               <View style={styles.notificationContentCol}>
@@ -390,6 +300,7 @@ export default function HomeScreen() {
         })}
       </View>
 
+      {!isDark && events}
       <View style={{ height: 24 }} />
     </Screen>
   );
@@ -423,85 +334,6 @@ const baseStyles = StyleSheet.create({
     transform: [{ scale: 0.985 }],
   },
 
-  /* ===== Thẻ sinh viên ===== */
-  heroCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: CARD_RADIUS + 2,
-    padding: 18,
-    marginTop: 2,
-    ...cardShadow,
-  },
-  heroDecorClip: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: CARD_RADIUS + 2,
-    overflow: 'hidden',
-  },
-  heroDecorLarge: {
-    position: 'absolute',
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    backgroundColor: '#EFF6FF',
-    top: -60,
-    right: -40,
-  },
-  heroDecorSmall: {
-    position: 'absolute',
-    width: 70,
-    height: 70,
-    borderRadius: 35,
-    backgroundColor: '#F0F9FF',
-    bottom: -26,
-    left: 90,
-  },
-  greetingText: {
-    fontSize: 14,
-    color: '#64748B',
-    fontWeight: '600',
-  },
-  heroRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    marginTop: 12,
-  },
-  studentInfo: {
-    flex: 1,
-  },
-  userName: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  studentCode: {
-    fontSize: 13,
-    color: '#64748B',
-    marginTop: 3,
-  },
-  avatarButton: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#2563EB',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 3,
-    borderColor: '#DBEAFE',
-  },
-  avatarLetter: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '700',
-  },
-  chevronCircle: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: '#EFF6FF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
   /* ===== Thống kê ===== */
   statsRow: {
     flexDirection: 'row',
@@ -520,22 +352,6 @@ const baseStyles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  iconCircleBlue: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: '#EFF6FF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconCircleGreen: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: '#F0FDF4',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   statLabel: {
     fontSize: 14,
     fontWeight: '700',
@@ -551,12 +367,6 @@ const baseStyles = StyleSheet.create({
     fontSize: 12,
     color: '#94A3B8',
     marginTop: 2,
-  },
-
-  /* ===== Tiêu đề mục ===== */
-  sectionHeader: {
-    marginTop: 24,
-    marginBottom: 12,
   },
   sectionHeaderBetween: {
     flexDirection: 'row',
@@ -575,96 +385,14 @@ const baseStyles = StyleSheet.create({
     fontWeight: '700',
     color: '#2563EB',
   },
-
-  /* ===== Hôm nay ===== */
-  todayCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: CARD_RADIUS,
-    padding: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    ...cardShadow,
-  },
-  yellowIndicator: {
-    width: 4,
-    height: 42,
-    borderRadius: 2,
-    backgroundColor: '#F59E0B',
-    marginRight: 14,
-  },
-  todayTimeCol: {
-    marginRight: 16,
-  },
-  todayTimeStart: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  todayTimeEnd: {
-    fontSize: 12,
-    color: '#64748B',
-    marginTop: 2,
-  },
-  todayContentCol: {
-    flex: 1,
-  },
-  todaySubject: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  todayLocation: {
-    fontSize: 13,
-    color: '#64748B',
-    marginTop: 4,
-  },
-
-  /* ===== Thao tác nhanh ===== */
-  quickActionsContainer: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: CARD_RADIUS + 2,
-    paddingVertical: 20,
-    paddingHorizontal: 10,
-    ...cardShadow,
-  },
   quickActionsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
   },
-  quickActionsRowGap: {
-    marginTop: 18,
-  },
   quickActionItem: {
     flex: 1,
     alignItems: 'center',
-  },
-  actionIconCircle: {
-    width: 54,
-    height: 54,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  badgeCountCircle: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    backgroundColor: '#EF4444',
-    minWidth: 19,
-    height: 19,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
-  },
-  badgeCountText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '700',
   },
   actionLabel: {
     fontSize: 12,
@@ -815,23 +543,28 @@ const baseStyles = StyleSheet.create({
     marginTop: 6,
   },
 });
-const darkHome = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  flex: { flex: 1 },
-  eyebrow: { color: darkColors.accent, fontSize: 11, lineHeight: 15, fontWeight: '700' },
-  heading: { color: darkColors.text, fontSize: 28, lineHeight: 36, fontWeight: '700' },
-  greeting: { color: darkColors.text, fontSize: 22, lineHeight: 29, fontWeight: '700' },
-  meta: { color: darkColors.muted, fontSize: 12, lineHeight: 16 },
-  iconButton: { width: 44, height: 44, maxWidth: '100%', borderRadius: 12, borderWidth: 1, borderColor: darkColors.border, backgroundColor: darkColors.card, alignItems: 'center', justifyContent: 'center' },
-  lesson: { minHeight: 149, padding: 15, gap: 6, borderRadius: 18, backgroundColor: '#1B3479', overflow: 'hidden' },
-  contours: { position: 'absolute', width: 187.937, height: 137.469, right: -7, top: 3 },
-  subject: { color: darkColors.text, fontSize: 20, lineHeight: 26, fontWeight: '700' },
-  inline: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  lessonMeta: { flexShrink: 1, color: darkColors.link, fontSize: 12, lineHeight: 16 },
-  lessonLink: { minHeight: 36 },
-  link: { color: darkColors.text, fontSize: 12, fontWeight: '600' },
-  stat: { minHeight: 90, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: darkColors.border, shadowOpacity: 0, elevation: 0 },
-  statLabel: { color: darkColors.link, fontSize: 11 },
-  statValue: { marginTop: 4, fontSize: 24, lineHeight: 32 },
-  shortcutLabel: { color: darkColors.link, marginTop: 4, fontSize: 10, textAlign: 'center' },
-});
+function makeHomeStyles(c: typeof darkColors | typeof lightColors, lessonBackground: string) {
+  return StyleSheet.create({
+    header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    flex: { flex: 1 },
+    eyebrow: { color: c.accent, fontSize: 11, lineHeight: 15, fontWeight: '700' },
+    heading: { color: c.text, fontSize: 28, lineHeight: 36, fontWeight: '700' },
+    greeting: { color: c.text, fontSize: 22, lineHeight: 29, fontWeight: '700' },
+    meta: { color: c.muted, fontSize: 12, lineHeight: 16 },
+    iconButton: { width: 44, height: 44, maxWidth: '100%', borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' },
+    lesson: { minHeight: 149, padding: 15, gap: 6, borderRadius: 18, backgroundColor: lessonBackground, overflow: 'hidden' },
+    contours: { position: 'absolute', width: 187.937, height: 137.469, right: -7, top: 3 },
+    subject: { color: c.text, fontSize: 20, lineHeight: 26, fontWeight: '700' },
+    inline: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+    lessonMeta: { flexShrink: 1, color: c.link, fontSize: 12, lineHeight: 16 },
+    lessonLink: { minHeight: 36 },
+    link: { color: c.text, fontSize: 12, fontWeight: '600' },
+    stat: { minHeight: 90, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.border, shadowOpacity: 0, elevation: 0 },
+    statLabel: { color: c.link, fontSize: 11 },
+    statValue: { marginTop: 4, fontSize: 24, lineHeight: 32 },
+    shortcutLabel: { color: c.link, marginTop: 4, fontSize: 10, textAlign: 'center' },
+  });
+}
+
+const darkHome = makeHomeStyles(darkColors, "#1B3479");
+const lightHome = makeHomeStyles(lightColors, "#ECF3FF");
