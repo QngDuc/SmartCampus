@@ -50,6 +50,7 @@ const noPlaces: typeof places = [];
 
 export default function MapScreen() {
   const styles = useAdaptiveStyles(baseStyles);
+  const pickerStyles = useAdaptiveStyles(s);
   const { isDark, darkFontsReady } = useAppTheme();
   const { width } = useWindowDimensions();
   const wide = width >= 900;
@@ -526,7 +527,7 @@ export default function MapScreen() {
             <View style={styles.backdrop}>
               <SafeAreaView style={styles.picker}>
                 <View style={s.between}>
-                  <Text style={s.heading}>
+                  <Text style={pickerStyles.heading}>
                     {picker === "origin"
                       ? "Điểm xuất phát"
                       : "Điểm đến trong trường"}
@@ -537,22 +538,27 @@ export default function MapScreen() {
                     onPress={() => setPicker(null)}
                     style={{ padding: 12 }}
                   >
-                    <Ionicons name="close" size={24} />
+                    <Ionicons
+                      name="close"
+                      size={24}
+                      color={isDark ? darkColors.text : colors.text}
+                    />
                   </Pressable>
                 </View>
                 <TextInput
                   accessibilityLabel="Tìm địa điểm"
                   value={search}
                   onChangeText={setSearch}
-                  style={s.input}
+                  style={pickerStyles.input}
                   placeholder="Thư viện, nhà số 9, cổng chính..."
+                  placeholderTextColor={isDark ? darkColors.muted : undefined}
                 />
                 <ScrollView
                   keyboardShouldPersistTaps="handled"
                   style={{ marginTop: 10 }}
                 >
                   {results.length === 0 && (
-                    <Text style={s.muted}>Không tìm thấy địa điểm.</Text>
+                    <Text style={pickerStyles.muted}>Không tìm thấy địa điểm.</Text>
                   )}
                   {results.map((place) => (
                     <Pressable
@@ -569,12 +575,12 @@ export default function MapScreen() {
                     >
                       <Ionicons
                         name="location-outline"
-                        color={colors.primary}
+                        color={isDark ? darkColors.link : colors.primary}
                         size={22}
                       />
                       <View style={s.grow}>
-                        <Text style={s.label}>{place.name}</Text>
-                        <Text style={s.muted}>
+                        <Text style={pickerStyles.label}>{place.name}</Text>
+                        <Text style={pickerStyles.muted}>
                           {canRoute(place.id)
                             ? place.category
                             : "Chưa có dữ liệu lối đi"}
