@@ -1,7 +1,9 @@
-import { useAdaptiveStyles } from '@/components/theme-provider';
+import { useAdaptiveStyles, useAppTheme } from '@/components/theme-provider';
+import { darkColors, darkText } from '@/constants/dark-ui';
+import { lightColors } from '@/constants/light-ui';
 import CampusMap from "@/components/campus-map";
 import NavigationOverlay from "@/components/navigation-overlay";
-import { colors, s } from "@/constants/campus";
+import { s } from "@/constants/campus";
 import {
   campusMap,
   isValidCoordinate,
@@ -49,6 +51,9 @@ const noPlaces: typeof places = [];
 
 export default function MapScreen() {
   const styles = useAdaptiveStyles(baseStyles);
+  const pickerStyles = useAdaptiveStyles(s);
+  const { isDark, fontsReady, colors: theme } = useAppTheme();
+  const mapDesign = isDark ? darkMap : lightMap;
   const { width } = useWindowDimensions();
   const wide = width >= 900;
   const [category, setCategory] = useState("Tất cả");
@@ -197,7 +202,7 @@ export default function MapScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.page} edges={["top", "left", "right"]}>
+    <SafeAreaView style={[styles.page, isDark && darkMap.page]} edges={["top", "left", "right"]}>
       <View style={styles.mapArea}>
         <CampusMap
           center={center}
@@ -209,9 +214,9 @@ export default function MapScreen() {
           navigation={nav.camera}
         />
         {!navigationActive && (
-          <View style={styles.controls}>
+          <View style={[styles.controls, !wide && mapDesign.controls]}>
             <Pressable
-              style={styles.round}
+              style={[styles.round, !wide && mapDesign.control]}
               accessibilityRole="button"
               accessibilityLabel="Vị trí của tôi"
               disabled={locating}
@@ -220,11 +225,12 @@ export default function MapScreen() {
               <Ionicons
                 name={locating ? "hourglass-outline" : "locate"}
                 size={23}
-                color={colors.primary}
+                color={theme.link}
               />
+              {!wide && <Text style={[mapDesign.controlLabel, fontsReady && darkText('600')]}>Vị trí của tôi</Text>}
             </Pressable>
             <Pressable
-              style={styles.round}
+              style={[styles.round, !wide && mapDesign.control]}
               accessibilityRole="button"
               accessibilityLabel="Xem toàn trường"
               onPress={() => {
@@ -236,8 +242,9 @@ export default function MapScreen() {
               <Ionicons
                 name="school-outline"
                 size={23}
-                color={colors.primary}
+                color={theme.link}
               />
+              {!wide && <Text style={[mapDesign.controlLabel, fontsReady && darkText('600')]}>Về trường</Text>}
             </Pressable>
           </View>
         )}
@@ -248,60 +255,65 @@ export default function MapScreen() {
       ) : (
         <>
           <View
-            style={[styles.topBar, { left: wide && selected ? 424 : 16 }]}
+            style={[styles.topBar, { left: wide && selected ? 424 : 16 }, !wide && mapDesign.topBar]}
             pointerEvents="box-none"
           >
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Tìm kiếm địa điểm trong trường"
-              style={styles.searchBar}
+              style={[styles.searchBar, mapDesign.search, wide && { width: 380 }]}
               onPress={() => openPicker("destination")}
             >
-              <Ionicons name="menu" size={23} color="#5F6368" />
-              <Text style={styles.fieldText} numberOfLines={1}>
-                {selected?.name ?? "Tìm kiếm trong khuôn viên"}
-              </Text>
-              <Ionicons name="search" size={23} color="#5F6368" />
+              <View style={s.grow}>
+                <Text style={[mapDesign.eyebrow, fontsReady && darkText('700')]}>ĐẠI HỌC TÂY NGUYÊN</Text>
+                <Text style={[mapDesign.searchTitle, fontsReady && darkText('700')]} numberOfLines={1}>{selected?.name ?? 'Bản đồ khuôn viên'}</Text>
+              </View>
+              <Ionicons name="search" size={19} color={theme.link} />
             </Pressable>
-            {wide && (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={{ flex: 1 }}
-                contentContainerStyle={{ gap: 8, alignItems: "center" }}
-              >
-                {[
-                  "Tất cả",
-                  "Học tập",
-                  "Giảng đường",
-                  "Tiện ích",
-                  "Thể thao",
-                  "Ký túc xá",
-                  "Cổng trường",
-                ].map((item) => (
-                  <Pressable
-                    key={item}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: category === item }}
-                    onPress={() => setCategory(item)}
-                    style={[
-                      styles.chip,
-                      category === item && styles.activeChip,
-                    ]}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={wide ? { flex: 1 } : mapDesign.filters}
+              contentContainerStyle={{ gap: 8, alignItems: "center" }}
+            >
+              {[
+                "Tất cả",
+                "Học tập",
+                "Giảng đường",
+                "Tiện ích",
+                "Thể thao",
+                "Ký túc xá",
+                "Cổng trường",
+              ].map((item) => (
+                <Pressable
+                  key={item}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: category === item }}
+                  onPress={() => setCategory(item)}
+                  style={[
+                    styles.chip,
+                    category === item && styles.activeChip,
+                    mapDesign.chip,
+                    category === item && mapDesign.activeChip,
+                  ]}
+                >
+                  <Text
+                    style={[{
+                      color: isDark || category !== item ? theme.text : theme.card,
+                      fontWeight: "600",
+                      fontSize: 11,
+                    }, fontsReady && darkText('600')]}
                   >
-                    <Text
-                      style={{
-                        color: category === item ? "#007C91" : "#3C4043",
-                        fontWeight: "600",
-                      }}
-                    >
-                      {item}
-                    </Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
-            )}
+                    {item}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
           </View>
+          {isDark && !selected && <View pointerEvents="none" style={darkMap.legend}>
+            <Text style={[darkMap.legendTitle, fontsReady && darkText('600')]}>Ranh giới trường · Sơ đồ minh họa</Text>
+            {!wide && <Text style={[darkMap.legendHint, fontsReady && darkText()]}>Dùng hai ngón tay để xoay bản đồ trên điện thoại.</Text>}
+          </View>}
           {selected && (
             <View
               style={[
@@ -512,10 +524,10 @@ export default function MapScreen() {
             animationType="slide"
             onRequestClose={() => setPicker(null)}
           >
-            <View style={styles.backdrop}>
-              <SafeAreaView style={styles.picker}>
+            <View style={[styles.backdrop, !isDark && lightPicker.backdrop]}>
+              <SafeAreaView style={[styles.picker, !isDark && lightPicker.panel]}>
                 <View style={s.between}>
-                  <Text style={s.heading}>
+                  <Text style={pickerStyles.heading}>
                     {picker === "origin"
                       ? "Điểm xuất phát"
                       : "Điểm đến trong trường"}
@@ -526,28 +538,34 @@ export default function MapScreen() {
                     onPress={() => setPicker(null)}
                     style={{ padding: 12 }}
                   >
-                    <Ionicons name="close" size={24} />
+                    <Ionicons
+                      name="close"
+                      size={24}
+                      color={theme.text}
+                    />
                   </Pressable>
                 </View>
                 <TextInput
                   accessibilityLabel="Tìm địa điểm"
                   value={search}
                   onChangeText={setSearch}
-                  style={s.input}
+                  style={[pickerStyles.input, !isDark && lightPicker.input]}
                   placeholder="Thư viện, nhà số 9, cổng chính..."
+                  placeholderTextColor={theme.muted}
                 />
                 <ScrollView
                   keyboardShouldPersistTaps="handled"
                   style={{ marginTop: 10 }}
+                  contentContainerStyle={!isDark && lightPicker.results}
                 >
                   {results.length === 0 && (
-                    <Text style={s.muted}>Không tìm thấy địa điểm.</Text>
+                    <Text style={pickerStyles.muted}>Không tìm thấy địa điểm.</Text>
                   )}
                   {results.map((place) => (
                     <Pressable
                       key={place.id}
                       accessibilityRole="button"
-                      style={styles.result}
+                      style={[styles.result, !isDark && lightPicker.result]}
                       onPress={() => {
                         if (picker === "origin") {
                           setOriginId(place.id);
@@ -556,19 +574,22 @@ export default function MapScreen() {
                         setPicker(null);
                       }}
                     >
-                      <Ionicons
+                      {isDark ? <Ionicons
                         name="location-outline"
-                        color={colors.primary}
+                        color={theme.link}
                         size={22}
-                      />
+                      /> : <View style={lightPicker.pin}>
+                        <Image source={require('@/assets/light-ui/picker-pin.svg')} style={{ width: 17, height: 17 }} />
+                      </View>}
                       <View style={s.grow}>
-                        <Text style={s.label}>{place.name}</Text>
-                        <Text style={s.muted}>
+                        <Text style={pickerStyles.label}>{place.name}</Text>
+                        <Text style={[pickerStyles.muted, !isDark && lightPicker.detail]}>
                           {canRoute(place.id)
                             ? place.category
                             : "Chưa có dữ liệu lối đi"}
                         </Text>
                       </View>
+                      {!isDark && <Image source={require('@/assets/light-ui/picker-chevron.svg')} style={{ width: 16, height: 16 }} />}
                     </Pressable>
                   ))}
                 </ScrollView>
@@ -706,30 +727,6 @@ const baseStyles = StyleSheet.create({
   gpxDetails: { color: "#3C4043", fontSize: 13, lineHeight: 19 },
   routeTitle: { color: "#007C91", fontSize: 18, fontWeight: "700" },
   page: { flex: 1, backgroundColor: "#F8FAFC" },
-  header: {
-    padding: 14,
-    gap: 9,
-    backgroundColor: "#fff",
-    borderBottomWidth: 1,
-    borderColor: "#E2E8F0",
-  },
-  brand: { fontWeight: "800", fontSize: 13, color: "#166534", flexShrink: 1 },
-  pill: {
-    borderRadius: 20,
-    backgroundColor: "#DCFCE7",
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  pillText: { color: "#166534", fontSize: 11, fontWeight: "700" },
-  field: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    borderRadius: 12,
-    backgroundColor: "#F1F5F9",
-    padding: 12,
-  },
-  fieldText: { flex: 1, color: "#0F172A", fontSize: 14 },
   mapArea: { flex: 1, minHeight: 200 },
   controls: { position: "absolute", right: 12, bottom: 20, gap: 10 },
   round: {
@@ -743,26 +740,7 @@ const baseStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E2E8F0",
   },
-  sheet: {
-    backgroundColor: "#fff",
-    padding: 16,
-    gap: 8,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-  },
-  handle: {
-    width: 38,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: "#CBD5E1",
-    alignSelf: "center",
-    marginBottom: 3,
-  },
-  eta: { fontSize: 22, fontWeight: "800", color: "#15803D", flexShrink: 1 },
   notice: { color: "#92400E", fontSize: 12, lineHeight: 17 },
-  caption: { fontSize: 10, color: "#64748B", textAlign: "center" },
   backdrop: { flex: 1, backgroundColor: "#0006", justifyContent: "flex-end" },
   picker: {
     height: "75%",
@@ -781,4 +759,34 @@ const baseStyles = StyleSheet.create({
   },
 });
 
-const styles = baseStyles;
+function makeMapStyles(c: typeof darkColors | typeof lightColors) {
+  return StyleSheet.create({
+    page: { backgroundColor: c.background },
+    topBar: { top: 8, left: 12, right: 12, flexDirection: 'column', gap: 7 },
+    search: { width: '100%', minHeight: 54, borderRadius: 15, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, paddingHorizontal: 12, paddingVertical: 8, elevation: 0, boxShadow: 'none' },
+    eyebrow: { color: c.accent, fontSize: 9, lineHeight: 13, fontWeight: '700' },
+    searchTitle: { color: c.text, fontSize: 16, lineHeight: 22, fontWeight: '700' },
+    filters: { flexGrow: 0 },
+    chip: { minHeight: 44, justifyContent: 'center', borderRadius: 12, paddingHorizontal: 11, paddingVertical: 8, backgroundColor: c.card, borderColor: c.border },
+    activeChip: { backgroundColor: c.primary, borderColor: c.primary },
+    controls: { left: 14, top: 124, right: 'auto', bottom: 'auto', alignItems: 'flex-start', gap: 5 },
+    control: { width: 'auto', minHeight: 44, height: 'auto', paddingHorizontal: 10, flexDirection: 'row', gap: 7, borderRadius: 11, elevation: 0 },
+    controlLabel: { color: c.text, fontSize: 11, fontWeight: '600' },
+    legend: { position: 'absolute', left: 12, right: 12, bottom: 12, padding: 12, gap: 4, borderRadius: 15, borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
+    legendTitle: { color: c.link, fontSize: 12, fontWeight: '600' },
+    legendHint: { color: c.muted, fontSize: 11 },
+});
+}
+
+const darkMap = makeMapStyles(darkColors);
+const lightMap = makeMapStyles(lightColors);
+
+const lightPicker = StyleSheet.create({
+    backdrop: { backgroundColor: '#17294570', paddingHorizontal: 12, paddingBottom: 24 },
+    panel: { maxWidth: 540, width: '100%', height: '60%', alignSelf: 'center', borderRadius: 16, padding: 12, backgroundColor: lightColors.card },
+    input: { borderColor: lightColors.inputBorder, borderRadius: 13 },
+    results: { gap: 8 },
+    result: { minHeight: 62, padding: 12, borderWidth: 1, borderRadius: 14, borderColor: lightColors.border, backgroundColor: lightColors.subtle },
+    pin: { width: 34, alignItems: 'center', justifyContent: 'center' },
+    detail: { fontSize: 12, lineHeight: 17 },
+});

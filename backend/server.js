@@ -14,6 +14,28 @@ const Schedule = require("./models/Schedule");
 const authRouter = require("./routes/auth");
 const { createCampusHandler } = require("./campus/api.cjs");
 
+function parseNoticeList(html, sourceUrl) {
+  const $ = cheerio.load(html);
+  return $("td.list-title a")
+    .map((_, link) => {
+      const article = $(link);
+      const title = article.text().replace(/\s+/g, " ").trim();
+      const articleUrl = article.attr("href");
+      if (!title || !articleUrl) return null;
+
+      const url = new URL(articleUrl, sourceUrl);
+      return {
+        id: url.href,
+        slug: url.pathname.split("/").filter(Boolean).pop(),
+        title,
+        url: url.href,
+        publishedAt: null,
+        description: "",
+      };
+    })
+    .get();
+}
+
 function createApp(campusOptions = {}) {
   const app = express();
 
@@ -81,28 +103,9 @@ function createApp(campusOptions = {}) {
             .catch(() => ""),
         ),
       );
-      const notices = [response.data, ...remainingPages].flatMap((html) => {
-        const page = cheerio.load(html);
-        return page("td.list-title a")
-          .map((_, link) => {
-            const article = page(link);
-            const title = article.text().replace(/\s+/g, " ").trim();
-            const articleUrl = article.attr("href");
-            if (!title || !articleUrl) return null;
-
-            const url = new URL(articleUrl, sourceUrl).toString();
-            return {
-              id: url,
-              slug: new URL(url).pathname.split("/").filter(Boolean).pop(),
-              title,
-              url,
-              publishedAt: null,
-              description: "",
-            };
-          })
-          .get()
-          .filter(Boolean);
-      });
+      const notices = [response.data, ...remainingPages].flatMap((html) =>
+        parseNoticeList(html, sourceUrl),
+      );
 
       res.set("Cache-Control", "no-store");
       res.json({ sourceUrl, notices });
@@ -179,14 +182,28 @@ function createApp(campusOptions = {}) {
   // Giữ API thông báo sinh viên riêng để màn hình Sự kiện tiếp tục hoạt động như trước.
   app.get("/api/notices", async (req, res) => {
     const sourceUrl = "https://www.ttn.edu.vn/index.php/svthongbao";
+    const requestOptions = {
+      headers: { "User-Agent": "SmartCampus/1.0" },
+      httpsAgent: new https.Agent({ rejectUnauthorized: false }),
+      timeout: 20000,
+    };
 
     try {
       const response = await axios.get(sourceUrl, {
+        ...requestOptions,
         params: { format: "feed", type: "rss" },
-        headers: { "User-Agent": "SmartCampus/1.0" },
-        httpsAgent: new https.Agent({ rejectUnauthorized: false }),
-        timeout: 20000,
+        validateStatus: (status) =>
+          (status >= 200 && status < 300) || status === 404,
       });
+      if (response.status === 404) {
+        const page = await axios.get(sourceUrl, requestOptions);
+        res.set("Cache-Control", "no-store");
+        return res.json({
+          sourceUrl,
+          notices: parseNoticeList(page.data, sourceUrl),
+        });
+      }
+
       const $ = cheerio.load(response.data, { xmlMode: true });
       const notices = $("item")
         .map((_, item) => {

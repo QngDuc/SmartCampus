@@ -1,0 +1,8 @@
+{
+  "name": "@smart-campus/expo-cli",
+  "version": "1.0.0",
+  "private": true,
+  "bin": {
+    "expo": "cli.cjs"
+  }
+}

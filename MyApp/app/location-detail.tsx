@@ -1,5 +1,6 @@
 import { Button, Screen } from "@/components/campus-ui";
-import { colors, s } from "@/constants/campus";
+import { colors, s as baseStyles } from "@/constants/campus";
+import { useAdaptiveStyles } from "@/components/theme-provider";
 import { locations } from "@/data/mockData";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
@@ -8,6 +9,7 @@ import { Text, View } from "react-native";
 import { approximateLocationIds } from "@/data/campusMap";
 
 export default function LocationDetailScreen() {
+  const s = useAdaptiveStyles(baseStyles);
   // id được truyền từ card địa điểm; params trên đường dẫn là chuỗi.
   const { id } = useLocalSearchParams<{ id: string }>();
   const location = locations.find((item) => String(item.id) === id);

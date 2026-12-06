@@ -1,6 +1,7 @@
 ﻿const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const http = require("node:http");
+const { once } = require("node:events");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -65,4 +66,37 @@ test("shared backend serves timetable and map with preserved CRUD policy", async
   } finally {
     axios.post = post;
   }
+});
+
+test("student notices fall back to the school listing when RSS returns 404", async (t) => {
+  const sourceUrl = "https://www.ttn.edu.vn/index.php/svthongbao";
+  const articleUrl = `${sourceUrl}/test-notice`;
+  const upstream = t.mock.method(axios, "get", async (url, options) => {
+    assert.equal(url, sourceUrl);
+    if (options.params?.type === "rss") {
+      assert.equal(options.validateStatus(404), true);
+      return { status: 404 };
+    }
+    return {
+      data: '<table><tr><td class="list-title"><a href="/index.php/svthongbao/test-notice">Test notice</a></td></tr></table>',
+    };
+  });
+
+  const server = createApp().listen(0, "127.0.0.1");
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  await once(server, "listening");
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/notices`);
+  assert.equal(response.status, 200);
+  assert.equal(upstream.mock.callCount(), 2);
+  assert.deepEqual(await response.json(), {
+    sourceUrl,
+    notices: [{
+      id: articleUrl,
+      slug: "test-notice",
+      title: "Test notice",
+      url: articleUrl,
+      publishedAt: null,
+      description: "",
+    }],
+  });
 });

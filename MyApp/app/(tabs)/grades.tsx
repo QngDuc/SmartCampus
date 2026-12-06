@@ -10,7 +10,8 @@ import {
   View,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Screen } from '@/components/campus-ui';
+import { ScreenHeading, Screen } from '@/components/campus-ui';
+import { darkColors } from '@/constants/dark-ui';
 import { useAuth } from '@/components/auth-provider';
 import {
   calculateGpa,
@@ -74,7 +75,7 @@ function GradeBadge({ letter, compact = false }: { letter: CourseGrade['letter']
         { backgroundColor: palette.bg, borderColor: palette.border },
       ]}
     >
-      <Text style={[styles.gradeBadgeText, compact && styles.gradeBadgeTextCompact, { color: palette.fg }]}>
+      <Text style={[styles.gradeBadgeText, compact && styles.gradeBadgeTextCompact, { color: isDark && letter ? (letter === 'F' ? darkColors.danger : darkColors.accent) : palette.fg }]}>
         {letter ?? (compact ? '—' : 'Chưa có điểm')}
       </Text>
     </View>
@@ -105,9 +106,9 @@ function ScoreStrip({ scores, letter }: { scores: CourseGrade['scores']; letter:
 }
 
 export default function GradesScreen() {
-  const { isDark } = useAppTheme();
+  const { isDark, colors } = useAppTheme();
   const styles = useAdaptiveStyles(baseStyles);
-  const { user, grades, isSyncing, syncErrors } = useAuth();
+  const { grades, isSyncing, syncErrors } = useAuth();
   const [courseSearch, setCourseSearch] = useState('');
   const [viewMode, setViewMode] = useState<ViewMode>('semester');
   const [selectedYear, setSelectedYear] = useState<string>('');
@@ -167,42 +168,15 @@ export default function GradesScreen() {
   return (
     <Screen>
       {/* TIÊU ĐỀ TRANG */}
-      <View style={styles.headerRow}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.subGreeting}>KẾT QUẢ HỌC TẬP</Text>
-          <Text style={styles.pageTitle}>Bảng điểm sinh viên</Text>
-        </View>
-        <View style={styles.avatarCircle}>
-          <Text style={styles.avatarText}>{user?.name?.trim().charAt(0).toUpperCase() ?? '?'}</Text>
-        </View>
-      </View>
-
-      {/* THÔNG TIN SINH VIÊN */}
-      <View style={styles.studentCard}>
-        <View style={styles.studentInfoRow}>
-          <View style={styles.studentAvatar}>
-            <Ionicons name="person" size={20} color="#2563EB" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.studentName}>{user?.name ?? 'Sinh viên'}</Text>
-            <Text style={styles.studentSub}>MSSV: {user?.studentId ?? '—'}</Text>
-          </View>
-          <View style={styles.tagStatus}>
-            <Text style={styles.tagStatusText}>Đang học</Text>
-          </View>
-        </View>
-      </View>
+      <ScreenHeading category="KẾT QUẢ HỌC TẬP" title="Bảng điểm sinh viên" settings={!isDark} />
 
       {/* GPA VÀ TÍN CHỈ */}
       <View style={styles.statsRow}>
-        <View style={styles.statCard}>
+        <View style={[styles.statCard, darkGrades.stat, !isDark && { borderColor: colors.border }]}>
           <View style={styles.statTop}>
-            <View style={styles.iconCircleBlue}>
-              <Ionicons name="school" size={18} color="#2563EB" />
-            </View>
-            <Text style={styles.statLabel}>GPA</Text>
+            <Text style={[styles.statLabel, darkGrades.label, !isDark && { color: colors.link }]}>GPA tích lũy</Text>
           </View>
-          <Text style={styles.statValue}>
+          <Text style={[styles.statValue, darkGrades.value]}>
             {gradeSummary.gpa === null ? '—' : gradeSummary.gpa.toFixed(2)}
           </Text>
           <Text style={styles.statSubText}>
@@ -210,14 +184,11 @@ export default function GradesScreen() {
           </Text>
         </View>
 
-        <View style={styles.statCard}>
+        <View style={[styles.statCard, darkGrades.stat, !isDark && { borderColor: colors.border }]}>
           <View style={styles.statTop}>
-            <View style={styles.iconCircleGreen}>
-              <Ionicons name="ribbon-outline" size={18} color="#16A34A" />
-            </View>
-            <Text style={styles.statLabel}>Tín chỉ</Text>
+            <Text style={[styles.statLabel, darkGrades.label, !isDark && { color: colors.link }]}>Tín chỉ</Text>
           </View>
-          <Text style={styles.statValue}>
+          <Text style={[styles.statValue, darkGrades.value]}>
             {courses.length === 0 ? '—' : gradeSummary.earnedCredits}
           </Text>
           <Text style={styles.statSubText}>Tín chỉ đã đạt</Text>
@@ -254,7 +225,7 @@ export default function GradesScreen() {
           value={courseSearch}
           onChangeText={setCourseSearch}
           placeholder="Tìm môn học hoặc mã học phần..."
-          placeholderTextColor={isDark ? '#FFFFFF' : '#94A3B8'}
+          placeholderTextColor={colors.muted}
           style={styles.courseSearchInput}
         />
         {!!courseSearch && (
@@ -465,82 +436,13 @@ const cardShadow = Platform.select({
   },
 });
 
+const darkGrades = StyleSheet.create({
+  stat: { minHeight: 90, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: darkColors.border, shadowOpacity: 0, elevation: 0 },
+  label: { color: darkColors.link, fontSize: 11 },
+  value: { marginTop: 4, fontSize: 24, lineHeight: 32 },
+});
+
 const baseStyles = StyleSheet.create({
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  subGreeting: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#2563EB',
-    letterSpacing: 0.5,
-  },
-  pageTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#0F172A',
-    marginTop: 2,
-  },
-  avatarCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#2563EB',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 3,
-    borderColor: '#DBEAFE',
-  },
-  avatarText: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  studentCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: CARD_RADIUS,
-    padding: 16,
-    ...cardShadow,
-  },
-  studentInfoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  studentAvatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#EFF6FF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  studentName: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  studentSub: {
-    fontSize: 13,
-    color: '#64748B',
-    marginTop: 2,
-  },
-  tagStatus: {
-    backgroundColor: '#F0FDF4',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#DCFCE7',
-  },
-  tagStatusText: {
-    color: '#16A34A',
-    fontSize: 11,
-    fontWeight: '700',
-  },
 
   /* Thống kê */
   statsRow: {
@@ -559,22 +461,6 @@ const baseStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-  },
-  iconCircleBlue: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: '#EFF6FF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconCircleGreen: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: '#F0FDF4',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   statLabel: {
     fontSize: 14,
@@ -910,4 +796,3 @@ const baseStyles = StyleSheet.create({
     textAlign: 'center',
   },
 });
-const styles = baseStyles;

@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
+import { API_BASE_URL } from '@/utils/api-config';
 
 export type AuthUser = {
   id: string;
@@ -21,7 +22,6 @@ export type AuthSession = {
 type AuthResponse = { user: AuthUser; token: string };
 type UserResponse = { user: AuthUser };
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3000';
 const TOKEN_KEY = 'smart-campus-auth-token';
 
 // Lỗi từ API, giữ lại mã lỗi (code) để phân biệt "bị khóa/xóa" với lỗi khác

@@ -6,6 +6,8 @@ import { campusBoundary, campusBounds } from "@/data/campusRouting";
 import { colors } from "@/constants/campus";
 import { approximateLocationIds, campusMap } from "@/data/campusMap";
 import type { CampusMapProps } from "./campus-map.types";
+import { useAppTheme } from "@/components/theme-provider";
+import { darkColors } from "@/constants/dark-ui";
 
 export default function CampusMap({
   center,
@@ -17,6 +19,7 @@ export default function CampusMap({
   navigation,
 }: CampusMapProps) {
   const map = useRef<MapView>(null);
+  const { isDark } = useAppTheme();
   // Native dùng SDK bản đồ của hệ điều hành, không dùng WebGL/Worker của bản web.
   useEffect(() => {
     if (navigation) {
@@ -134,7 +137,7 @@ export default function CampusMap({
       mapType="standard"
       showsBuildings={false}
       pitchEnabled={false}
-      rotateEnabled={false}
+      rotateEnabled={!navigation}
       showsCompass
       showsScale
       toolbarEnabled={false}
@@ -159,20 +162,20 @@ export default function CampusMap({
           },
         ]}
         holes={[campusBoundary]}
-        fillColor="rgba(226,232,240,0.94)"
+        fillColor={isDark ? "rgba(145,158,163,0.76)" : "rgba(226,232,240,0.94)"}
         strokeWidth={0}
       />
       <Polygon
         coordinates={campusBoundary}
-        strokeColor="#15803D"
+        strokeColor={isDark ? "#347B68" : "#15803D"}
         strokeWidth={2}
         fillColor="transparent"
       />
       {!!route?.length && (
-        <Polyline coordinates={route} strokeColor="#FFFFFF" strokeWidth={10} />
+        <Polyline coordinates={route} strokeColor={isDark ? darkColors.background : "#FFFFFF"} strokeWidth={10} />
       )}
       {!!route?.length && (
-        <Polyline coordinates={route} strokeColor="#2563EB" strokeWidth={6} />
+        <Polyline coordinates={route} strokeColor={isDark ? darkColors.accent : "#2563EB"} strokeWidth={6} />
       )}
       {places.map((place) => (
         <Marker
@@ -184,7 +187,7 @@ export default function CampusMap({
               ? "Vị trí ước lượng từ sơ đồ trường"
               : "Dữ liệu OpenStreetMap"
           }
-          pinColor={place.id === selectedId ? "#E11D48" : colors.primary}
+          pinColor={place.id === selectedId ? (isDark ? darkColors.primary : "#E11D48") : isDark ? darkColors.background : colors.primary}
           onPress={() => onSelect(place.id)}
         />
       ))}
@@ -192,7 +195,7 @@ export default function CampusMap({
         <Marker
           coordinate={userLocation}
           title="Vị trí của bạn"
-          pinColor="#16A34A"
+          pinColor={isDark ? darkColors.accent : "#16A34A"}
         />
       )}
       {!!route?.length && (

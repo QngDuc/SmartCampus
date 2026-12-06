@@ -4,6 +4,7 @@
 
 - Web dùng Leaflet 1.9.4 và ảnh nền OpenStreetMap, không cần WebGL, GPU hoặc Worker. Thư viện chỉ tải phía trình duyệt để hỗ trợ Expo static rendering.
 - Android/iOS dùng react-native-maps; chế độ xem sơ đồ giữ góc nhìn 2D. Mô phỏng điều hướng GPX bật camera nghiêng, xoay theo tuyến và nhà 3D trên SDK bản đồ native.
+- Trên Android và iOS, đặt hai ngón tay lên bản đồ rồi xoay để đổi hướng nhìn. Khi chạy mô phỏng GPX, camera tự xoay theo tuyến.
 - Mở bản đồ hiển thị toàn bộ các điểm trong khuôn viên. Chọn ghim/tên địa điểm để xem chi tiết và dẫn đường. Nút “Về trường” trở lại toàn cảnh.
 - Dữ liệu ghim nằm sẵn trong app, hiển thị không cần đợi ảnh nền. Danh sách ghim ổn định; tìm kiếm không tạo lại ghim. Khi chọn điểm chỉ cập nhật camera và màu ghim.
 - Chỉ tải ô ảnh nền trong vùng đang xem, giữ cache HTTP của trình duyệt và các ô lân cận. Không tải trước hàng loạt hoặc tải offline từ máy chủ tile công cộng.

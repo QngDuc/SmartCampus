@@ -1,0 +1,18 @@
+export const lightColors = {
+  background: '#F3F6FC',
+  card: '#FFFFFF',
+  text: '#172945',
+  muted: '#4D607D',
+  border: '#CED9EB',
+  input: '#FFFFFF',
+  inputBorder: '#A3B4CF',
+  primary: '#284DC8',
+  subtle: '#E8EFFE',
+  accent: '#087158',
+  accentSurface: '#D5F4E8',
+  link: '#35548B',
+  danger: '#9D2344',
+  dangerSurface: '#FCEBF1',
+  brandStart: '#ECF2FF',
+  brandEnd: '#D9E6FF',
+};
