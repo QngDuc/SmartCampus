@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Campus · Đại học Tây Nguyên</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <p>Smart Campus <span>·</span> Đại học Tây Nguyên</p>
+    <h1>Khám phá khuôn viên</h1>
+    <p>567 Lê Duẩn, Đắk Lắk</p>
+  </header>
+  <main>
+    <section class="map-panel" aria-label="Bản đồ khuôn viên">
+      <div id="map" aria-label="Bản đồ tương tác"></div>
+      <button id="reset-map" type="button" disabled>Toàn khuôn viên</button>
+    </section>
+    <aside>
+      <section class="panel" aria-labelledby="route-heading">
+        <h2 id="route-heading">Tuyến đi bộ</h2>
+        <div class="route-fields">
+          <label>Điểm xuất phát<select id="from" disabled></select></label>
+          <button id="swap" type="button" aria-label="Đổi điểm xuất phát và điểm đến" title="Đổi chiều" disabled>⇄</button>
+          <label>Điểm đến<select id="to" disabled></select></label>
+        </div>
+        <p id="route-result" role="status">Đang tải dữ liệu khuôn viên…</p>
+        <p class="note">Tuyến và thời gian đi bộ chỉ mang tính tham khảo.</p>
+      </section>
+      <section class="panel" aria-labelledby="places-heading">
+        <h2 id="places-heading">Địa điểm</h2>
+        <label for="search" class="visually-hidden">Tìm địa điểm</label>
+        <input id="search" type="search" placeholder="Tìm địa điểm…" disabled>
+        <ul id="places" aria-label="Kết quả tìm kiếm"></ul>
+        <div id="details" aria-live="polite"></div>
+        <button id="use-destination" type="button" hidden>Chọn làm điểm đến</button>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>

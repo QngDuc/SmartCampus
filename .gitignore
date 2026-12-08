@@ -10,6 +10,10 @@ node_modules/
 !.env.*.example
 !.env.*.sample
 
+# Local deployment cache and CLI credentials
+**/.cache/huggingface/
+.render/cli.yaml
+
 # Expo and Metro local state
 .expo/
 .metro-cache/
