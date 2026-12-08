@@ -7,7 +7,6 @@ import { AuthBrand, AuthError, AuthField, AuthIntro, AuthLink } from '@/componen
 import { showAlert } from '@/utils/feedback';
 import { useAuth } from '@/components/auth-provider';
 import { ApiError, loginUser } from '@/utils/auth';
-import { describeSync } from '@/utils/academic';
 
 export default function LoginScreen() {
   const { signIn } = useAuth();
@@ -25,9 +24,8 @@ export default function LoginScreen() {
     setIsSubmitting(true);
     try {
       const session = await loginUser({ identifier: identifier.trim(), password });
-      const summary = await signIn(session);
+      await signIn(session);
       router.replace('/(tabs)/home');
-      setTimeout(() => showAlert('Đăng nhập thành công', describeSync(summary)), 150);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Đã xảy ra lỗi.';
       setFailure({ message, connection: !(error instanceof ApiError) && message.startsWith('Không thể kết nối máy chủ') });

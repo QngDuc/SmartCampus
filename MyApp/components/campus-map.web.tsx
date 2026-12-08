@@ -65,6 +65,7 @@ export default function CampusMap(props: CampusMapProps) {
               '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
           },
         );
+        instance.on("click", () => current.current.onMapPress());
         tiles.current.on("loading", () => {
           failedTiles = 0;
         });
@@ -150,6 +151,7 @@ export default function CampusMap(props: CampusMapProps) {
           color: "#ffffff",
           fillColor: "#1D4ED8",
           fillOpacity: 1,
+          bubblingMouseEvents: false,
         },
       )
         .bindTooltip(label, {

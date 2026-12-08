@@ -1,12 +1,14 @@
 # Native build artifacts and signing credentials
 .kotlin/
 *.orig.*
+*.keystore
 *.jks
 *.p8
 *.p12
 *.key
 *.pem
 *.mobileprovision
+/credentials.json
 /ios/
 /android/
 

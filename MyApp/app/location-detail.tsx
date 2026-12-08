@@ -1,10 +1,10 @@
 import { Button, Screen } from "@/components/campus-ui";
-import { colors, s as baseStyles } from "@/constants/campus";
+import { s as baseStyles } from "@/constants/campus";
+import { LocationPhotos } from "@/components/location-photos";
 import { useAdaptiveStyles } from "@/components/theme-provider";
 import { locations } from "@/data/mockData";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { approximateLocationIds } from "@/data/campusMap";
 
@@ -21,9 +21,8 @@ export default function LocationDetailScreen() {
     );
   return (
     <Screen back>
-      <View style={s.placeholder}>
-        <Ionicons name="business-outline" size={64} color={colors.primary} />
-        <Text style={s.badge}>KHÔNG GIAN KHUÔN VIÊN</Text>
+      <View style={styles.photos}>
+        <LocationPhotos key={location.id} locationId={location.id} />
       </View>
       <Text style={s.title}>{location.name}</Text>
       <Text style={s.badge}>{location.category}</Text>
@@ -62,3 +61,7 @@ export default function LocationDetailScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  photos: { height: 220, borderRadius: 16, overflow: "hidden" },
+});

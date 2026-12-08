@@ -15,6 +15,7 @@ export default function CampusMap({
   selectedId,
   userLocation,
   onSelect,
+  onMapPress,
   route,
   navigation,
 }: CampusMapProps) {
@@ -75,6 +76,9 @@ export default function CampusMap({
       style={{ width: "100%", height: "100%" }}
       minZoomLevel={14}
       maxZoomLevel={19}
+      onPress={(event) => {
+        if (event.nativeEvent.action !== "marker-press") onMapPress();
+      }}
       onMapReady={() => {
         // Apple Maps không hỗ trợ setMapBoundaries; onRegionChangeComplete bên dưới
         // cũng giữ tâm camera trong phạm vi trên iOS.
@@ -189,6 +193,7 @@ export default function CampusMap({
           }
           pinColor={place.id === selectedId ? (isDark ? darkColors.primary : "#E11D48") : isDark ? darkColors.background : colors.primary}
           onPress={() => onSelect(place.id)}
+          stopPropagation
         />
       ))}
       {userLocation && (

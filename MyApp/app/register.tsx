@@ -7,7 +7,6 @@ import { AuthBrand, AuthError, AuthField, AuthIntro, AuthLink } from '@/componen
 import { showAlert } from '@/utils/feedback';
 import { useAuth } from '@/components/auth-provider';
 import { registerUser } from '@/utils/auth';
-import { describeSync } from '@/utils/academic';
 
 export default function RegisterScreen() {
   const { signIn } = useAuth();
@@ -47,9 +46,8 @@ export default function RegisterScreen() {
         email: email.trim(),
         password,
       });
-      const summary = await signIn(session);
+      await signIn(session);
       router.replace('/(tabs)/home');
-      setTimeout(() => showAlert('Tạo tài khoản thành công', describeSync(summary)), 150);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Đã xảy ra lỗi.';
       setFailure(message);

@@ -1,0 +1,46 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #142d23;
+  background: #eef3ed;
+  accent-color: #176443;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { background: #12392b; color: #fff; padding: 24px max(24px, calc((100% - 1280px) / 2)); }
+header p { margin: 0; color: #d8eddd; }
+header span { margin: 0 5px; }
+h1 { font-size: clamp(2rem, 4vw, 3.4rem); letter-spacing: -.045em; margin: 5px 0; }
+h2 { margin: 0 0 14px; font-size: 1.2rem; }
+h3 { margin: 0 0 5px; font-size: 1rem; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, 390px); gap: 18px; max-width: 1328px; margin: auto; padding: 20px 24px; }
+aside { display: grid; gap: 14px; align-content: start; }
+.map-panel, .panel { border-radius: 16px; border: 1px solid #cbd9cc; background: white; overflow: hidden; }
+.map-panel { position: sticky; top: 16px; align-self: start; }
+#map { height: clamp(470px, 73vh, 760px); background: #dfeae0; }
+#reset-map { position: absolute; z-index: 500; top: 12px; right: 12px; box-shadow: 0 2px 8px #143b2c30; }
+.panel { padding: 16px; }
+.route-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: end; }
+label { display: block; font-size: .85rem; font-weight: 650; }
+button, select, input { font: inherit; color: inherit; background: white; border: 1px solid #a9beae; border-radius: 8px; min-height: 40px; padding: 6px 9px; }
+button { cursor: pointer; font-weight: 650; }
+button:hover:not(:disabled), button[aria-pressed="true"] { background: #e7f3e8; border-color: #176443; }
+:focus-visible { outline: 3px solid #278268; outline-offset: 2px; }
+select, input { width: 100%; }
+select { margin-top: 5px; }
+#route-result { margin: 12px 0 5px; font-weight: 700; color: #176443; }
+.note { margin: 4px 0 0; color: #476253; font-size: .82rem; }
+#places { list-style: none; margin: 10px 0; padding: 3px; max-height: 235px; overflow: auto; }
+#places li + li { margin-top: 5px; }
+#places button { text-align: left; width: 100%; }
+#places small { display: block; font-weight: 400; color: #476253; }
+#details:not(:empty) { border-top: 1px solid #dce6dc; padding-top: 12px; }
+#details p { margin: 5px 0; font-size: .9rem; }
+#use-destination { margin-top: 7px; color: white; background: #176443; }
+#use-destination:hover { background: #103d2b; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 760px) {
+  main { grid-template-columns: 1fr; padding: 12px; }
+  .map-panel { position: relative; top: 0; }
+  #map { height: clamp(300px, 47vh, 470px); }
+}

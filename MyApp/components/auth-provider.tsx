@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { router } from 'expo-router';
 import { showAlert } from '@/utils/feedback';
@@ -29,7 +29,7 @@ type AuthContextValue = {
   isSyncing: boolean;
   syncSummary: AcademicSyncSummary | null;
   syncErrors: { timetable: string | null; grades: string | null };
-  signIn: (session: AuthSession) => Promise<AcademicSyncSummary>;
+  signIn: (session: AuthSession) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (profile: Pick<AuthUser, 'name' | 'email' | 'className' | 'cohort' | 'major' | 'faculty' | 'avatar'>) => Promise<AuthUser>;
 };
@@ -44,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncSummary, setSyncSummary] = useState<AcademicSyncSummary | null>(null);
   const [syncErrors, setSyncErrors] = useState({ timetable: null as string | null, grades: null as string | null });
+  const sessionVersion = useRef(0);
 
   function applyAcademicResult(result: AcademicSyncResult) {
     setTimetable(result.timetable);
@@ -55,25 +56,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Khôi phục phiên khi mở lại app
   useEffect(() => {
     let active = true;
+    const version = sessionVersion.current;
+    const isCurrent = () => active && version === sessionVersion.current;
 
     async function restoreSession() {
       try {
         const token = await getStoredToken();
         if (token) {
           const response = await getCurrentUser(token);
-          if (active) {
+          if (isCurrent()) {
             setUser(response.user);
             setIsLoading(false);
             setIsSyncing(true);
           }
           const academicResult = await synchronizeAcademics(response.user.studentId);
-          if (active) applyAcademicResult(academicResult);
+          if (isCurrent()) applyAcademicResult(academicResult);
         }
       } catch (error) {
-        if (isAccountDisabled(error)) {
+        if (isCurrent() && isAccountDisabled(error)) {
           // Tài khoản đã bị khóa/xóa trong lúc app đóng
           await removeStoredToken();
-          if (active) {
+          if (isCurrent()) {
             setUser(null);
             setTimetable(null);
             setGrades(null);
@@ -82,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         // Lỗi khác (mất mạng...): giữ token để không đăng xuất oan.
       } finally {
-        if (active) {
+        if (isCurrent()) {
           setIsLoading(false);
           setIsSyncing(false);
         }
@@ -130,28 +133,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function signIn(session: AuthSession) {
     await storeToken(session.token);
+    const version = ++sessionVersion.current;
+    setUser(session.user);
+    setIsLoading(false);
     setIsSyncing(true);
     setTimetable(null);
     setGrades(null);
     setSyncSummary(null);
     setSyncErrors({ timetable: null, grades: null });
 
-    let result: AcademicSyncSummary;
-    try {
-      const academicResult = await synchronizeAcademics(session.user.studentId);
-      applyAcademicResult(academicResult);
-      result = summarizeSync(academicResult);
-    } finally {
-      setIsSyncing(false);
-    }
-
-    setUser(session.user);
-    return result;
+    void synchronizeAcademics(session.user.studentId)
+      .then((result) => {
+        if (version === sessionVersion.current) applyAcademicResult(result);
+      })
+      .catch(() => {
+        if (version !== sessionVersion.current) return;
+        const message = 'Không thể đồng bộ dữ liệu học tập lúc này.';
+        setSyncErrors({ timetable: message, grades: message });
+      })
+      .finally(() => {
+        if (version === sessionVersion.current) setIsSyncing(false);
+      });
   }
 
   async function signOut() {
     await removeStoredToken();
+    sessionVersion.current++;
     setUser(null);
+    setIsSyncing(false);
     setTimetable(null);
     setGrades(null);
     setSyncSummary(null);

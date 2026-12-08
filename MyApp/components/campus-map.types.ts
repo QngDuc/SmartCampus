@@ -8,6 +8,7 @@ export type CampusMapProps = {
   selectedId?: number;
   userLocation: Coordinate | null;
   onSelect: (id: number) => void;
+  onMapPress: () => void;
   route?: Coordinate[];
   navigation?: NavigationCamera;
 };
