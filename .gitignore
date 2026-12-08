@@ -1,5 +1,6 @@
 # Dependencies
 node_modules/
+.npm/
 
 # Local environment files
 .env
@@ -16,6 +17,7 @@ node_modules/
 
 # Expo and Metro local state
 .expo/
+.expo-shared/
 .metro-cache/
 .metro-health-check*
 expo-env.d.ts

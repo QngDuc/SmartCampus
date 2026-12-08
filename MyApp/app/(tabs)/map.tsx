@@ -12,12 +12,12 @@ import {
 } from "@/data/campusMap";
 import { canRoute, findCampusRoute, insideCampus } from "@/data/campusRouting";
 import { gpxTracks } from "@/data/gpxTracks";
-import { locationImages } from "@/data/locationImages";
+import { LocationPhotos } from "@/components/location-photos";
+import { Image } from "expo-image";
 import { locations } from "@/data/mockData";
 import { useGpxNavigation } from "@/hooks/use-gpx-navigation";
 import { showAlert } from "@/utils/feedback";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Image } from "expo-image";
 import * as Location from "expo-location";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -77,6 +77,9 @@ export default function MapScreen() {
   const [userLocation, setUserLocation] = useState<Coordinate | null>(null);
   const [locating, setLocating] = useState(false);
   const showRoute = params.directions === "1";
+  const panelKey = `${selectedId}:${showRoute}`;
+  const [panelOverride, setPanelOverride] = useState<{ key: string; expanded: boolean } | null>(null);
+  const panelExpanded = panelOverride?.key === panelKey ? panelOverride.expanded : !showRoute;
   const [picker, setPicker] = useState<"origin" | "destination" | null>(null);
   const [search, setSearch] = useState("");
   const request = useRef(0);
@@ -133,8 +136,13 @@ export default function MapScreen() {
 
   function selectPlace(id: number) {
     nav.stop();
+    setPanelOverride(null);
     setCenter(locationCoordinates[id] ?? campusMap.center);
     router.setParams({ locationId: String(id), directions: "0" });
+  }
+  function showDirections() {
+    setPanelOverride(null);
+    router.setParams({ directions: "1" });
   }
   function openPicker(mode: "origin" | "destination") {
     setSearch("");
@@ -210,6 +218,7 @@ export default function MapScreen() {
           selectedId={navigationActive ? undefined : selectedId}
           userLocation={navigationActive ? null : userLocation}
           onSelect={selectPlace}
+          onMapPress={() => setPanelOverride({ key: panelKey, expanded: false })}
           route={nav.track?.route ?? route?.points}
           navigation={nav.camera}
         />
@@ -255,7 +264,7 @@ export default function MapScreen() {
       ) : (
         <>
           <View
-            style={[styles.topBar, { left: wide && selected ? 424 : 16 }, !wide && mapDesign.topBar]}
+            style={[styles.topBar, { left: wide && selected && panelExpanded ? 424 : 16 }, !wide && mapDesign.topBar]}
             pointerEvents="box-none"
           >
             <Pressable
@@ -314,7 +323,26 @@ export default function MapScreen() {
             <Text style={[darkMap.legendTitle, fontsReady && darkText('600')]}>Ranh giới trường · Sơ đồ minh họa</Text>
             {!wide && <Text style={[darkMap.legendHint, fontsReady && darkText()]}>Dùng hai ngón tay để xoay bản đồ trên điện thoại.</Text>}
           </View>}
-          {selected && (
+          {selected && !panelExpanded && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Mở thông tin ${selected.name}`}
+              accessibilityState={{ expanded: false }}
+              onPress={() => setPanelOverride({ key: panelKey, expanded: true })}
+              style={[styles.detailPanel, wide ? styles.compactDesktopPanel : styles.mobilePanel, styles.compactPanel]}
+            >
+              <View style={pickerStyles.grow}>
+                <Text style={styles.compactTitle} numberOfLines={1}>{selected.name}</Text>
+                {showRoute && (
+                  <Text style={styles.notice} numberOfLines={1}>
+                    {route ? `${route.minutes} phút · ${route.meters} m` : "Chưa có tuyến đi bộ phù hợp"}
+                  </Text>
+                )}
+              </View>
+              <Ionicons name="chevron-up" size={22} color="#007C91" />
+            </Pressable>
+          )}
+          {selected && panelExpanded && (
             <View
               style={[
                 styles.detailPanel,
@@ -326,30 +354,13 @@ export default function MapScreen() {
                 showsVerticalScrollIndicator={false}
               >
                 <View style={styles.hero}>
-                  {locationImages[selected.id] ? (
-                    <Image
-                      source={locationImages[selected.id]}
-                      style={StyleSheet.absoluteFill}
-                      contentFit="cover"
-                      accessibilityLabel={`Ảnh ${selected.name}`}
-                    />
-                  ) : (
-                    <View style={styles.photoPlaceholder}>
-                      <Ionicons
-                        name="images-outline"
-                        size={44}
-                        color="#007C91"
-                      />
-                      <Text style={styles.photoCaption}>
-                        Chưa có ảnh địa điểm
-                      </Text>
-                    </View>
-                  )}
+                  <LocationPhotos locationId={selected.id} />
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Đóng chi tiết địa điểm"
                     style={styles.closeDetail}
                     onPress={() => {
+                      setPanelOverride(null);
                       router.setParams({ locationId: "", directions: "0" });
                     }}
                   >
@@ -370,9 +381,7 @@ export default function MapScreen() {
                     accessibilityRole="button"
                     disabled={!canRoute(selected.id)}
                     style={styles.action}
-                    onPress={() => {
-                      router.setParams({ directions: "1" });
-                    }}
+                    onPress={showDirections}
                   >
                     <View
                       style={[
@@ -569,7 +578,7 @@ export default function MapScreen() {
                       onPress={() => {
                         if (picker === "origin") {
                           setOriginId(place.id);
-                          router.setParams({ directions: "1" });
+                          showDirections();
                         } else selectPlace(place.id);
                         setPicker(null);
                       }}
@@ -641,6 +650,9 @@ const baseStyles = StyleSheet.create({
     boxShadow: "0px 4px 18px #0002",
   },
   desktopPanel: { top: 16, bottom: 16, left: 16, width: 392, borderRadius: 24 },
+  compactDesktopPanel: { bottom: 16, left: 16, width: 392, borderRadius: 24 },
+  compactPanel: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingVertical: 10 },
+  compactTitle: { color: "#202124", fontSize: 16, fontWeight: "700" },
   mobilePanel: {
     bottom: 0,
     left: 0,
@@ -650,13 +662,6 @@ const baseStyles = StyleSheet.create({
     borderTopRightRadius: 24,
   },
   hero: { height: 200, backgroundColor: "#E5F3F0" },
-  photoPlaceholder: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-  },
-  photoCaption: { color: "#457176", fontSize: 13 },
   closeDetail: {
     position: "absolute",
     top: 12,
