@@ -12,7 +12,7 @@ import {
 import { router, type Href } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image as DesignImage } from 'expo-image';
-import { darkColors, darkText } from '@/constants/dark-ui';
+import { brandYellow, darkColors, darkText } from '@/constants/dark-ui';
 import { lightColors } from '@/constants/light-ui';
 import { Screen } from '@/components/campus-ui';
 import { useAuth } from '@/components/auth-provider';
@@ -71,9 +71,6 @@ export default function HomeScreen() {
   const nextLesson = todayLessons[0];
   // Lớp: chỉ hiển thị nếu dữ liệu user có trường này (đổi tên trường cho khớp với model của bạn)
   const className = (user as { className?: string } | null)?.className;
-
-  const lessonGradient = isDark ? 'linear-gradient(90deg, #1B3479, #203C95)'
-    : 'linear-gradient(90deg, #ECF3FF, #D7E8FF)';
 
   const events = (<>
       <View style={styles.sectionHeaderBetween}>
@@ -158,27 +155,27 @@ export default function HomeScreen() {
       </Pressable>
 
       <Pressable accessibilityRole="button" accessibilityLabel="Mở thời khóa biểu hôm nay" onPress={() => router.push('/(tabs)/schedule')}
-        style={[design.lesson, Platform.OS === 'web' ? { backgroundImage: lessonGradient } : { experimental_backgroundImage: lessonGradient }]}>
-        <DesignImage source={isDark ? require('@/assets/dark-ui/home-contours.svg') : require('@/assets/light-ui/home-contours.svg')} style={design.contours} />
-        <Text style={[design.eyebrow, fontsReady && darkText('700')]}>TIẾT HỌC TIẾP THEO</Text>
+        style={design.lesson}>
+        <DesignImage source={require('@/assets/dark-ui/home-contours.svg')} style={design.contours} />
+        <Text style={[design.eyebrow, design.lessonEyebrow, fontsReady && darkText('700')]}>TIẾT HỌC TIẾP THEO</Text>
         <Text style={[design.subject, fontsReady && darkText('700')]}>{nextLesson?.subject ?? (isSyncing && !timetable ? 'Đang đồng bộ thời khóa biểu…' : 'Không có lịch học hôm nay')}</Text>
         {nextLesson && <View style={design.inline}>
-          <DesignImage source={isDark ? require('@/assets/dark-ui/home-pin.svg') : require('@/assets/light-ui/home-pin.svg')} style={{ width: 11.125, height: 13 }} />
+          <DesignImage source={require('@/assets/dark-ui/home-pin.svg')} style={{ width: 11.125, height: 13 }} tintColor="#F2F7FC" />
           <Text style={[design.lessonMeta, fontsReady && darkText()]}>{[nextLesson.date, nextLesson.period && `Tiết ${nextLesson.period}`, nextLesson.room && `P. ${nextLesson.room}`].filter(Boolean).join(' · ')}</Text>
         </View>}
         <View style={[design.inline, design.lessonLink]}>
           <Text style={[design.link, fontsReady && darkText('600')]}>Xem lịch học</Text>
-          <DesignImage source={isDark ? require('@/assets/dark-ui/home-arrow.svg') : require('@/assets/light-ui/home-arrow.svg')} style={{ width: 11.867, height: 9.2 }} />
+          <DesignImage source={require('@/assets/light-ui/home-arrow.svg')} style={{ width: 11.867, height: 9.2 }} tintColor={lightColors.link} />
         </View>
       </Pressable>
 
       {/* 2. HAI THẺ THỐNG KÊ GPA VÀ TÍN CHỈ */}
-      <View style={[styles.statsRow, !isDark && { marginTop: 0, gap: 8 }]}>
+      <View style={[styles.statsRow, design.stats]}>
         {/* Thẻ GPA */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Xem chi tiết GPA"
-          style={({ pressed }) => [styles.statCard, design.stat, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.statCard, design.stat, design.statDivider, pressed && styles.pressed]}
           onPress={() => router.push('/(tabs)/grades')}
         >
           <View style={styles.statTop}>
@@ -225,10 +222,10 @@ export default function HomeScreen() {
               key={action.label}
               accessibilityRole="button"
               accessibilityLabel={action.label}
-              style={({ pressed }) => [styles.quickActionItem, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.quickActionItem, design.shortcut, pressed && styles.pressed]}
               onPress={() => router.push(action.route)}
             >
-              <View style={design.iconButton}>
+              <View style={design.shortcutIcon}>
                 <DesignImage source={isDark ? darkIcon : lightShortcutIcons[index]} style={{ width, height }} />
               </View>
               <Text style={[styles.actionLabel, design.shortcutLabel]}>{action.label === 'GPA' ? 'Tính GPA' : action.label}</Text>
@@ -363,8 +360,6 @@ const baseStyles = StyleSheet.create({
   /* ===== Thống kê ===== */
   statsRow: {
     flexDirection: 'row',
-    gap: 14,
-    marginTop: 16,
   },
   statCard: {
     flex: 1,
@@ -413,12 +408,17 @@ const baseStyles = StyleSheet.create({
   },
   quickActionsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    rowGap: 8,
   },
   quickActionItem: {
-    flex: 1,
+    width: '32%',
+    minHeight: 48,
+    flexDirection: 'row',
     alignItems: 'center',
+    paddingHorizontal: 6,
+    gap: 6,
   },
   actionLabel: {
     fontSize: 12,
@@ -578,28 +578,33 @@ const baseStyles = StyleSheet.create({
     backgroundColor: '#2563EB',
   },
 });
-function makeHomeStyles(c: typeof darkColors | typeof lightColors, lessonBackground: string) {
+function makeHomeStyles(c: typeof darkColors | typeof lightColors) {
   return StyleSheet.create({
     header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     flex: { flex: 1 },
-    eyebrow: { color: c.accent, fontSize: 11, lineHeight: 15, fontWeight: '700' },
+    eyebrow: { color: c.link, fontSize: 11, lineHeight: 15, fontWeight: '700' },
     heading: { color: c.text, fontSize: 28, lineHeight: 36, fontWeight: '700' },
     greeting: { color: c.text, fontSize: 22, lineHeight: 29, fontWeight: '700' },
     meta: { color: c.muted, fontSize: 12, lineHeight: 16 },
     iconButton: { width: 44, height: 44, maxWidth: '100%', borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' },
-    lesson: { minHeight: 149, padding: 15, gap: 6, borderRadius: 18, backgroundColor: lessonBackground, overflow: 'hidden' },
+    lesson: { minHeight: 149, padding: 17, gap: 6, borderRadius: 24, backgroundColor: c.primary, overflow: 'hidden' },
+    lessonEyebrow: { color: brandYellow },
     contours: { position: 'absolute', width: 187.937, height: 137.469, right: -7, top: 3 },
-    subject: { color: c.text, fontSize: 20, lineHeight: 26, fontWeight: '700' },
+    subject: { color: '#FFFFFF', fontSize: 23, lineHeight: 30, fontWeight: '700' },
     inline: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-    lessonMeta: { flexShrink: 1, color: c.link, fontSize: 12, lineHeight: 16 },
-    lessonLink: { minHeight: 36 },
-    link: { color: c.text, fontSize: 12, fontWeight: '600' },
-    stat: { minHeight: 90, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.border, shadowOpacity: 0, elevation: 0 },
+    lessonMeta: { flexShrink: 1, color: '#F2F7FC', fontSize: 12, lineHeight: 16 },
+    lessonLink: { minHeight: 42, alignSelf: 'flex-start', paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#FFFFFF' },
+    link: { color: lightColors.link, fontSize: 12, fontWeight: '600' },
+    stats: { backgroundColor: c.card, borderWidth: 1, borderRadius: 20, borderColor: c.border, overflow: 'hidden' },
+    stat: { minHeight: 88, padding: 12, borderRadius: 0, backgroundColor: c.card, shadowOpacity: 0, elevation: 0 },
+    statDivider: { borderRightWidth: 1, borderRightColor: c.border },
     statLabel: { color: c.link, fontSize: 11 },
     statValue: { marginTop: 4, fontSize: 24, lineHeight: 32 },
-    shortcutLabel: { color: c.link, marginTop: 4, fontSize: 10, textAlign: 'center' },
+    shortcut: { borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.border },
+    shortcutIcon: { width: 26, height: 28, borderRadius: 8, backgroundColor: c.subtle, alignItems: 'center', justifyContent: 'center' },
+    shortcutLabel: { color: c.text, marginTop: 0, fontSize: 11, textAlign: 'left', flexShrink: 1 },
   });
 }
 
-const darkHome = makeHomeStyles(darkColors, "#1B3479");
-const lightHome = makeHomeStyles(lightColors, "#ECF3FF");
+const darkHome = makeHomeStyles(darkColors);
+const lightHome = makeHomeStyles(lightColors);

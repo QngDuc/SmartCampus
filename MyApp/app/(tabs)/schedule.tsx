@@ -197,7 +197,7 @@ export default function ScheduleScreen() {
                 const reminderId = `${item.date}-${item.subject}-${item.session}`;
                 const reminded = reminders.includes(reminderId);
                 return (
-                  <View key={`${item.subject}-${item.session}-${index}`} style={[styles.lessonCard, darkSchedule.card, !isDark && { borderColor: colors.border }]}>
+                  <View key={`${item.subject}-${item.session}-${index}`} style={[styles.lessonCard, darkSchedule.card, { borderColor: colors.border, borderLeftColor: colors.primary }]}>
                     <View style={styles.lessonDetails}>
                       <Text style={[styles.lessonSession, darkSchedule.session, !isDark && { color: colors.accent }]}>{item.session}{item.period ? ` · Tiết ${item.period}` : ''}</Text>
                       <Text style={styles.lessonSubject}>{item.subject}</Text>
@@ -226,7 +226,7 @@ export default function ScheduleScreen() {
 }
 
 const darkSchedule = StyleSheet.create({
-  card: { flexDirection: 'column', gap: 0, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: darkColors.border, shadowOpacity: 0, elevation: 0 },
+  card: { flexDirection: 'column', gap: 0, padding: 12, borderRadius: 18, borderWidth: 1, borderLeftWidth: 3, shadowOpacity: 0, elevation: 0 },
   session: { color: darkColors.accent, fontSize: 11, lineHeight: 15 },
   reminder: { minHeight: 44, borderRadius: 12, backgroundColor: darkColors.card, borderColor: darkColors.border },
   direction: { minHeight: 44, borderRadius: 12, backgroundColor: darkColors.primary },

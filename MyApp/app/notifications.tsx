@@ -20,7 +20,7 @@ export default function NotificationsScreen() {
   } = useAuth();
   const [onlyUnread, setOnlyUnread] = useState(false);
   const [selectedAnnouncement, setSelectedAnnouncement] = useState<AppNotification | null>(null);
-  const { isDark, fontsReady, colors } = useAppTheme();
+  const { fontsReady, colors } = useAppTheme();
 
   function handlePressNotification(item: AppNotification) {
     if (item.dedupeKey.startsWith('admin-announcement:')) {
@@ -55,9 +55,9 @@ export default function NotificationsScreen() {
   return (
     <Screen back>
       <ScreenHeading category="TIN TỪ NHÀ TRƯỜNG" title="Thông báo" />
-      <View style={styles.filters}>
-        {[false, true].map((unread) => <Pressable key={String(unread)} accessibilityRole="button" accessibilityState={{ selected: onlyUnread === unread }} onPress={() => setOnlyUnread(unread)} style={[styles.filter, { borderColor: colors.border, backgroundColor: colors.card }, onlyUnread === unread && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
-          <Text style={[styles.filterLabel, { color: !isDark && onlyUnread === unread ? colors.card : colors.text }, fontsReady && darkText('600')]}>{unread ? 'Chưa đọc' : 'Tất cả'}</Text>
+      <View style={[styles.filters, { borderColor: colors.border, backgroundColor: colors.subtle }]}>
+        {[false, true].map((unread) => <Pressable key={String(unread)} accessibilityRole="button" accessibilityState={{ selected: onlyUnread === unread }} onPress={() => setOnlyUnread(unread)} style={[styles.filter, onlyUnread === unread && { backgroundColor: colors.primary }]}>
+          <Text style={[styles.filterLabel, { color: onlyUnread === unread ? '#fff' : colors.text }, fontsReady && darkText('600')]}>{unread ? 'Chưa đọc' : 'Tất cả'}</Text>
         </Pressable>)}
       </View>
       <View style={styles.headerRow}>
@@ -189,8 +189,8 @@ export default function NotificationsScreen() {
 }
 
 const baseStyles = StyleSheet.create({
-  filters: { flexDirection: 'row', gap: 8 },
-  filter: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1 },
+  filters: { flexDirection: 'row', gap: 4, padding: 3, borderRadius: 16, borderWidth: 1 },
+  filter: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
   filterLabel: { fontSize: 13, fontWeight: '600' },
   headerRow: {
     flexDirection: 'row',

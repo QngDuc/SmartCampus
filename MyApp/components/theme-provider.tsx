@@ -5,6 +5,7 @@ import {
   useMemo,
   useState,
   useCallback,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { Platform, StyleSheet, useColorScheme } from "react-native";
@@ -24,8 +25,12 @@ type Value = {
 };
 const C = createContext<Value | null>(null),
   KEY = "smartcampus-theme-mode";
+const subscribeToHydration = () => () => {};
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const sys = useColorScheme();
+  // Match the light static HTML on the first web render before applying the device theme.
+  const themeReady = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const [fontsLoaded] = useFonts(darkFontAssets);
   const [mode, setM] = useState<ThemeMode>("system");
   useEffect(() => {
@@ -54,7 +59,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       void p.catch(() => {});
     } catch {}
   }, []);
-  const isDark = mode === "dark" || (mode === "system" && sys === "dark"),
+  const isDark = themeReady && (mode === "dark" || (mode === "system" && sys === "dark")),
     colors = isDark ? darkColors : lightColors;
   const value = useMemo(
     () => ({
@@ -144,10 +149,13 @@ const lightTextColors: Record<string, string> = {
   '#166534': lightColors.accent,
 };
 const lightBackgroundColors: Record<string, string> = {
+  '#FFFFFF': lightColors.card,
+  '#FFF': lightColors.card,
   '#F1F5F9': lightColors.background,
   '#F8FAFC': lightColors.input,
   '#EFF6FF': lightColors.subtle,
   '#DBEAFE': lightColors.subtle,
+  '#E8EEF7': lightColors.subtle,
   '#1D4ED8': lightColors.primary,
   '#2563EB': lightColors.primary,
 };

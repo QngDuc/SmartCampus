@@ -1,26 +1,24 @@
 import { useState, type ReactNode } from 'react';
 import { Image } from 'expo-image';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAppTheme } from '@/components/theme-provider';
-import { darkColors, darkText } from '@/constants/dark-ui';
+import { brandYellow, darkColors, darkText } from '@/constants/dark-ui';
 import { lightColors } from '@/constants/light-ui';
 
 export function AuthBrand({ compact = false }: { compact?: boolean }) {
   const { isDark, fontsReady } = useAppTheme();
   const styles = isDark ? darkStyles : lightStyles;
-  const c = isDark ? darkColors : lightColors;
-  const gradient = `linear-gradient(90deg, ${c.brandStart}, ${c.brandEnd})`;
-  const gradientStyle = Platform.OS === 'web' ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };
-
   return (
-    <View style={[styles.brand, compact && styles.compact, gradientStyle]}>
+    <View style={[styles.brand, compact && styles.compact]}>
       <Image source={isDark ? require('@/assets/dark-ui/auth-contours.svg') : require('@/assets/light-ui/auth-contours.svg')} style={styles.contours} />
       <View style={styles.mark}>
         <Image source={isDark ? require('@/assets/dark-ui/auth-mark.svg') : require('@/assets/light-ui/auth-mark.svg')} style={{ width: 24, height: 23 }} />
       </View>
-      <Text style={[styles.brandName, fontsReady && darkText('700')]}>Smart Campus</Text>
-      <Text style={[styles.school, fontsReady && darkText('500')]}>Trường Đại học Tây Nguyên</Text>
+      <View style={styles.brandCopy}>
+        <Text style={[styles.brandName, fontsReady && darkText('700')]}>Smart Campus</Text>
+        <Text style={[styles.school, fontsReady && darkText('500')]}>Trường Đại học Tây Nguyên</Text>
+      </View>
     </View>
   );
 }
@@ -34,6 +32,11 @@ export function AuthIntro({ title, children }: { title: string; children: ReactN
       <Text style={[styles.description, fontsReady && darkText()]}>{children}</Text>
     </View>
   );
+}
+
+export function AuthPanel({ children }: { children: ReactNode }) {
+  const { isDark } = useAppTheme();
+  return <View style={(isDark ? darkStyles : lightStyles).panel}>{children}</View>;
 }
 
 export function AuthField({ label, secret, ...input }: TextInputProps & { label: string; secret?: boolean }) {
@@ -89,12 +92,14 @@ export function AuthError({ message, connection }: { message: string; connection
 function makeStyles(isDark: boolean) {
   const c = isDark ? darkColors : lightColors;
   return StyleSheet.create({
-    brand: { minHeight: 135, backgroundColor: c.brandStart, borderRadius: 20, paddingHorizontal: 17, paddingVertical: 19, gap: 5, overflow: 'hidden' },
-    compact: { minHeight: 121, paddingVertical: 12 },
-    contours: { position: 'absolute', right: -25, top: 12, width: 241, height: 143 },
-    mark: { width: 38, height: 38, borderRadius: 11, backgroundColor: isDark ? darkColors.accent : lightColors.accentSurface, alignItems: 'center', justifyContent: 'center' },
-    brandName: { color: c.text, fontSize: 25, lineHeight: 33, fontWeight: '700' },
-    school: { color: c.link, fontSize: 12, lineHeight: 16, fontWeight: '500' },
+    brand: { minHeight: 90, flexDirection: 'row', alignItems: 'center', backgroundColor: c.primary, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 14, gap: 12, overflow: 'hidden' },
+    compact: { minHeight: 80 },
+    contours: { position: 'absolute', right: -10, top: -27, width: 240, height: 160, tintColor: '#ACD8FA' },
+    mark: { width: 38, height: 38, borderRadius: 11, backgroundColor: brandYellow, alignItems: 'center', justifyContent: 'center' },
+    brandCopy: { flex: 1, gap: 2 },
+    brandName: { color: '#FFFFFF', fontSize: 25, lineHeight: 33, fontWeight: '700' },
+    school: { color: '#F2F7FC', fontSize: 12, lineHeight: 16, fontWeight: '500' },
+    panel: { borderWidth: 1, borderColor: c.border, backgroundColor: c.card, borderRadius: 22, padding: 18, gap: 12 },
     intro: { gap: 4 },
     title: { color: c.text, fontSize: 30, lineHeight: 40, fontWeight: '700' },
     description: { color: c.muted, fontSize: 13, lineHeight: 18 },

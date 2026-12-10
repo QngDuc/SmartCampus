@@ -5,6 +5,8 @@ import "@/assets/styles/leaflet.css";
 import { campusMap } from "@/data/campusMap";
 import { campusBoundary, campusBounds } from "@/data/campusRouting";
 import type { CampusMapProps } from "./campus-map.types";
+import { brandYellow } from "@/constants/dark-ui";
+import { lightColors } from "@/constants/light-ui";
 
 export default function CampusMap(props: CampusMapProps) {
   const container = useRef<HTMLDivElement>(null);
@@ -97,15 +99,17 @@ export default function CampusMap(props: CampusMapProps) {
           ],
           {
             stroke: false,
-            fillColor: "#E2E8F0",
-            fillOpacity: 0.94,
+            fillColor: "#BBC6CA",
+            fillOpacity: 0.76,
             interactive: false,
           },
         ).addTo(instance);
         L.polygon(outline, {
-          color: "#15803D",
+          color: "#257E6A",
           weight: 2,
-          fill: false,
+          dashArray: "6 4",
+          fillColor: "#C9E6CF",
+          fillOpacity: 0.24,
           interactive: false,
         }).addTo(instance);
         L.control.scale({ imperial: false }).addTo(instance);
@@ -148,8 +152,8 @@ export default function CampusMap(props: CampusMapProps) {
         {
           radius: 7,
           weight: 2,
-          color: "#ffffff",
-          fillColor: "#1D4ED8",
+          color: lightColors.primary,
+          fillColor: "#ffffff",
           fillOpacity: 1,
           bubblingMouseEvents: false,
         },
@@ -192,7 +196,8 @@ export default function CampusMap(props: CampusMapProps) {
     // Chọn ghim chỉ đổi màu/kích thước, giữ nguyên bản đồ và các ô ảnh đã tải.
     markers.current.forEach((marker, id) => {
       marker.setStyle({
-        fillColor: id === props.selectedId ? "#E11D48" : "#1D4ED8",
+        fillColor: id === props.selectedId ? lightColors.primary : "#ffffff",
+        color: id === props.selectedId ? "#ffffff" : lightColors.primary,
       });
       marker.setRadius(id === props.selectedId ? 10 : 7);
       if (id === props.selectedId) marker.bringToFront();
@@ -237,13 +242,13 @@ export default function CampusMap(props: CampusMapProps) {
       layer,
     );
     L.polyline(points, {
-      color: "#2563EB",
+      color: lightColors.primary,
       weight: 6,
       interactive: false,
     }).addTo(layer);
     L.circleMarker(points[0], {
       radius: 7,
-      color: "#2563EB",
+      color: lightColors.primary,
       fillColor: "#fff",
       fillOpacity: 1,
       weight: 3,
@@ -251,7 +256,7 @@ export default function CampusMap(props: CampusMapProps) {
     L.circleMarker(points[points.length - 1], {
       radius: 9,
       color: "#fff",
-      fillColor: "#DC2626",
+      fillColor: lightColors.primary,
       fillOpacity: 1,
       weight: 3,
     }).addTo(layer);
@@ -273,9 +278,9 @@ export default function CampusMap(props: CampusMapProps) {
       [props.userLocation.latitude, props.userLocation.longitude],
       {
         radius: 8,
-        color: "#fff",
+        color: lightColors.text,
         weight: 3,
-        fillColor: "#16A34A",
+        fillColor: brandYellow,
         fillOpacity: 1,
       },
     )
@@ -293,9 +298,9 @@ export default function CampusMap(props: CampusMapProps) {
     if (!ready || !L || !instance || !navigating || !start) return;
     const marker = L.circleMarker([start.latitude, start.longitude], {
       radius: 9,
-      color: "#fff",
+      color: lightColors.text,
       weight: 3,
-      fillColor: "#1A73E8",
+      fillColor: brandYellow,
       fillOpacity: 1,
     }).addTo(instance);
     navMarker.current = marker;
@@ -325,6 +330,7 @@ export default function CampusMap(props: CampusMapProps) {
     >
       <div
         ref={container}
+        className="campus-leaflet"
         aria-label="Sơ đồ 2D Đại học Tây Nguyên"
         style={{ width: "100%", height: "100%", background: "#E8EEE5" }}
       />

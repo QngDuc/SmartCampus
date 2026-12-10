@@ -3,11 +3,11 @@ import { Platform, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import MapView, { Marker, Polygon, Polyline } from "react-native-maps";
 import { campusBoundary, campusBounds } from "@/data/campusRouting";
-import { colors } from "@/constants/campus";
 import { approximateLocationIds, campusMap } from "@/data/campusMap";
 import type { CampusMapProps } from "./campus-map.types";
 import { useAppTheme } from "@/components/theme-provider";
-import { darkColors } from "@/constants/dark-ui";
+import { brandYellow } from "@/constants/dark-ui";
+import { lightColors } from "@/constants/light-ui";
 
 export default function CampusMap({
   center,
@@ -166,20 +166,21 @@ export default function CampusMap({
           },
         ]}
         holes={[campusBoundary]}
-        fillColor={isDark ? "rgba(145,158,163,0.76)" : "rgba(226,232,240,0.94)"}
+        fillColor={isDark ? "rgba(169,180,182,0.76)" : "rgba(187,198,202,0.76)"}
         strokeWidth={0}
       />
       <Polygon
         coordinates={campusBoundary}
-        strokeColor={isDark ? "#347B68" : "#15803D"}
+        strokeColor="#257E6A"
         strokeWidth={2}
-        fillColor="transparent"
+        lineDashPattern={[6, 4]}
+        fillColor="rgba(201,230,207,0.24)"
       />
       {!!route?.length && (
-        <Polyline coordinates={route} strokeColor={isDark ? darkColors.background : "#FFFFFF"} strokeWidth={10} />
+        <Polyline coordinates={route} strokeColor="#FFFFFF" strokeWidth={10} />
       )}
       {!!route?.length && (
-        <Polyline coordinates={route} strokeColor={isDark ? darkColors.accent : "#2563EB"} strokeWidth={6} />
+        <Polyline coordinates={route} strokeColor={lightColors.primary} strokeWidth={6} />
       )}
       {places.map((place) => (
         <Marker
@@ -191,7 +192,7 @@ export default function CampusMap({
               ? "Vị trí ước lượng từ sơ đồ trường"
               : "Dữ liệu OpenStreetMap"
           }
-          pinColor={place.id === selectedId ? (isDark ? darkColors.primary : "#E11D48") : isDark ? darkColors.background : colors.primary}
+          pinColor={place.id === selectedId ? lightColors.primary : lightColors.text}
           onPress={() => onSelect(place.id)}
           stopPropagation
         />
@@ -200,14 +201,14 @@ export default function CampusMap({
         <Marker
           coordinate={userLocation}
           title="Vị trí của bạn"
-          pinColor={isDark ? darkColors.accent : "#16A34A"}
+          pinColor={brandYellow}
         />
       )}
       {!!route?.length && (
         <Marker
           coordinate={route[0]}
           title="Điểm xuất phát"
-          pinColor="#2563EB"
+          pinColor={lightColors.primary}
         />
       )}
       {navigation && (
@@ -224,14 +225,14 @@ export default function CampusMap({
               width: 36,
               height: 36,
               borderRadius: 18,
-              backgroundColor: "#fff",
+              backgroundColor: brandYellow,
               borderWidth: 2,
-              borderColor: "#1A73E8",
+              borderColor: lightColors.text,
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <Ionicons name="arrow-up" size={20} color="#1A73E8" />
+            <Ionicons name="arrow-up" size={20} color={lightColors.text} />
           </View>
         </Marker>
       )}

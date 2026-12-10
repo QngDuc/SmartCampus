@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { Screen, Button } from '@/components/campus-ui';
-import { AuthBrand, AuthError, AuthField, AuthIntro, AuthLink } from '@/components/auth-ui';
+import { AuthBrand, AuthError, AuthField, AuthIntro, AuthLink, AuthPanel } from '@/components/auth-ui';
 
 import { showAlert } from '@/utils/feedback';
 import { useAuth } from '@/components/auth-provider';
@@ -36,14 +36,16 @@ export default function LoginScreen() {
 
   return <Screen form>
     <AuthBrand />
-    <AuthIntro title="Đăng nhập">Dùng tài khoản sinh viên để tiếp tục.</AuthIntro>
-    <View style={{ gap: 11 }}>
-      <AuthField label="Email hoặc mã số sinh viên" placeholder="Nhập email hoặc MSSV" value={identifier} onChangeText={setIdentifier} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
-      <AuthField label="Mật khẩu" placeholder="Nhập mật khẩu" value={password} onChangeText={setPassword} secret />
+    <AuthPanel>
+      <AuthIntro title="Đăng nhập">Dùng tài khoản sinh viên để tiếp tục.</AuthIntro>
+      <View style={{ gap: 11 }}>
+        <AuthField label="Email hoặc mã số sinh viên" placeholder="Nhập email hoặc MSSV" value={identifier} onChangeText={setIdentifier} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+        <AuthField label="Mật khẩu" placeholder="Nhập mật khẩu" value={password} onChangeText={setPassword} secret />
       </View>
-    {failure && <AuthError {...failure} />}
-    <Button title={isSubmitting ? 'Đang đăng nhập…' : failure?.connection ? 'Thử lại' : 'Đăng nhập'} onPress={login} disabled={isSubmitting} />
-    <AuthLink onPress={() => router.push('/register')}>Chưa có tài khoản? Đăng ký</AuthLink>
+      {failure && <AuthError {...failure} />}
+      <Button title={isSubmitting ? 'Đang đăng nhập…' : failure?.connection ? 'Thử lại' : 'Đăng nhập'} onPress={login} disabled={isSubmitting} />
+      <AuthLink onPress={() => router.push('/register')}>Chưa có tài khoản? Đăng ký</AuthLink>
+    </AuthPanel>
     <AuthLink onPress={() => showAlert('Quên mật khẩu', 'Chức năng khôi phục mật khẩu sẽ được tích hợp sau.')}>Quên mật khẩu?</AuthLink>
   </Screen>;
 }
