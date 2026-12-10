@@ -10,6 +10,10 @@ export type TimetableItem = {
   room: string;
   weekStart: string;
   weekEnd: string;
+  source?: 'school' | 'admin';
+  recurringDay?: number;
+  startDate?: string;
+  endDate?: string;
 };
 
 export type TimetableData = {
@@ -58,6 +62,8 @@ export type AcademicSyncResult = {
   gradesError: string | null;
 };
 
+type AdminScheduleResponse = { schedules?: TimetableItem[] };
+
 export type AcademicSyncSummary = {
   timetableCount: number;
   courseCount: number;
@@ -72,10 +78,12 @@ export type AcademicSyncSummary = {
  */
 const gradePoints = { A: 4, B: 3, C: 2, D: 1, F: 0 } as const;
 
-async function getJson<T>(path: string): Promise<T> {
+async function getJson<T>(path: string, token?: string | null): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`);
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
   } catch {
     throw new Error('Không thể kết nối máy chủ dữ liệu học tập.');
   }
@@ -87,15 +95,26 @@ async function getJson<T>(path: string): Promise<T> {
   return data as T;
 }
 
-export async function synchronizeAcademics(studentId: string): Promise<AcademicSyncResult> {
-  const [timetableResult, gradesResult] = await Promise.allSettled([
+export async function synchronizeAcademics(studentId: string, token?: string | null): Promise<AcademicSyncResult> {
+  const [timetableResult, gradesResult, adminScheduleResult] = await Promise.allSettled([
     getJson<TimetableData>(`/api/timetable/${encodeURIComponent(studentId)}`),
     getJson<GradesData>(`/api/grades/${encodeURIComponent(studentId)}`),
+    token
+      ? getJson<AdminScheduleResponse>('/api/student/schedules', token)
+      : Promise.resolve({ schedules: [] } as AdminScheduleResponse),
   ]);
 
-  const timetable = timetableResult.status === 'fulfilled' && Array.isArray(timetableResult.value.schedules)
+  const schoolTimetable = timetableResult.status === 'fulfilled' && Array.isArray(timetableResult.value.schedules)
     ? timetableResult.value
     : null;
+  const adminSchedules = adminScheduleResult.status === 'fulfilled' && Array.isArray(adminScheduleResult.value.schedules)
+    ? adminScheduleResult.value.schedules.map(item => ({ ...item, source: 'admin' as const }))
+    : [];
+  const timetable = schoolTimetable
+    ? { ...schoolTimetable, schedules: [...schoolTimetable.schedules, ...adminSchedules] }
+    : adminSchedules.length > 0
+      ? { student: { id: studentId, name: '' }, schedules: adminSchedules }
+      : null;
   const grades = gradesResult.status === 'fulfilled' && Array.isArray(gradesResult.value.tables)
     ? gradesResult.value
     : null;
@@ -214,6 +233,9 @@ export function parseCourseGrades(tables: GradeTable[]): CourseGrade[] {
       // Dự phòng 1: quy đổi từ điểm hệ 10 nếu bảng không có điểm chữ
       if (!letter && scoreIndex >= 0) {
         letter = letterFromScore(readScore(row[scoreIndex]));
+      }
+      if (!letter && (d2Index >= 0 || d1Index >= 0)) {
+        letter = letterFromScore(readScore(row[d2Index]) ?? readScore(row[d1Index]));
       }
       // Dự phòng 2: bảng không có tiêu đề cột điểm -> tìm ô chỉ chứa đúng một chữ A-F
       if (!letter && gradeIndexes.length === 0 && scoreIndex < 0) {

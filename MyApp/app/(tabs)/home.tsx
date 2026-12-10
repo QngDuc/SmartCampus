@@ -1,6 +1,7 @@
 import { useAdaptiveStyles, useAppTheme } from '@/components/theme-provider';
 import {
   Image,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -16,10 +17,7 @@ import { lightColors } from '@/constants/light-ui';
 import { Screen } from '@/components/campus-ui';
 import { useAuth } from '@/components/auth-provider';
 import { calculateGpa, classifyGpa, parseCourseGrades } from '@/utils/academic';
-import {
-  upcomingEvents,
-  latestNotifications,
-} from '@/data/mockData';
+import { upcomingEvents } from '@/data/mockData';
 
 type QuickAction = {
   label: string;
@@ -56,7 +54,16 @@ export default function HomeScreen() {
   const { isDark, fontsReady, colors } = useAppTheme();
   const design = isDark ? darkHome : lightHome;
   const styles = useAdaptiveStyles(baseStyles);
-  const { user, grades, timetable, isSyncing } = useAuth();
+  const {
+    user,
+    grades,
+    timetable,
+    isSyncing,
+    notifications,
+    unreadNotificationCount,
+    markNotificationRead,
+  } = useAuth();
+  const recentNotifications = notifications.slice(0, 5);
   const gradeSummary = calculateGpa(grades ? parseCourseGrades(grades.tables) : []);
   const weekdays = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
   const todayName = weekdays[new Date().getDay()];
@@ -141,6 +148,7 @@ export default function HomeScreen() {
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Mở danh sách thông báo" style={design.iconButton} onPress={() => router.push('/notifications')}>
           <DesignImage source={isDark ? require('@/assets/dark-ui/home-bell.svg') : require('@/assets/light-ui/home-bell.svg')} style={{ width: 12.508, height: 15.675 }} />
+          {unreadNotificationCount > 0 && <View style={styles.bellBadge} />}
         </Pressable>
       </View>
       {/* 1. THẺ SINH VIÊN */}
@@ -244,7 +252,24 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.notificationsList}>
-        {latestNotifications.map(item => {
+        {recentNotifications.length === 0 && (
+          <View style={styles.notificationCard}>
+            <View style={[styles.notificationIconBox, styles.iconBoxRead]}>
+              <Ionicons name="notifications-outline" size={20} color={colors.link} />
+            </View>
+            <View style={styles.notificationContentCol}>
+              <Text style={styles.notificationTitle}>
+                {isSyncing ? 'Đang cập nhật thông báo...' : 'Chưa có thông báo mới'}
+              </Text>
+              <Text style={styles.notificationBody}>
+                {isSyncing
+                  ? 'Đang lấy điểm và thông báo thật từ cổng thông tin trường.'
+                  : 'Khi có điểm mới hoặc thông báo từ trường, hệ thống sẽ hiển thị tại đây.'}
+              </Text>
+            </View>
+          </View>
+        )}
+        {recentNotifications.map(item => {
           const isUnread = !item.isRead;
           return (
             <Pressable
@@ -257,10 +282,11 @@ export default function HomeScreen() {
                 pressed && styles.pressed,
               ]}
               onPress={() => {
+                void markNotificationRead(item.id);
                 if (item.type === 'grade') {
                   router.push('/(tabs)/grades');
-                } else if (item.type === 'event') {
-                  router.push('/(tabs)/events');
+                } else if (item.url) {
+                  void Linking.openURL(item.url);
                 } else {
                   router.push('/notifications');
                 }
@@ -541,6 +567,15 @@ const baseStyles = StyleSheet.create({
     fontSize: 12,
     color: '#94A3B8',
     marginTop: 6,
+  },
+  bellBadge: {
+    position: 'absolute',
+    top: 9,
+    right: 9,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#2563EB',
   },
 });
 function makeHomeStyles(c: typeof darkColors | typeof lightColors, lessonBackground: string) {

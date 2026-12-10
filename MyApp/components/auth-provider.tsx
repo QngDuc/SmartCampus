@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { router } from 'expo-router';
 import { showAlert } from '@/utils/feedback';
@@ -20,6 +20,13 @@ import {
   type GradesData,
   type TimetableData,
 } from '@/utils/academic';
+import {
+  notifyUserOfNewGrades,
+  persistAllNotificationsRead,
+  persistNotificationRead,
+  syncNotificationsForStudent,
+  type AppNotification,
+} from '@/utils/notifications';
 
 type AuthContextValue = {
   user: AuthUser | null;
@@ -29,12 +36,19 @@ type AuthContextValue = {
   isSyncing: boolean;
   syncSummary: AcademicSyncSummary | null;
   syncErrors: { timetable: string | null; grades: string | null };
+  notifications: AppNotification[];
+  unreadNotificationCount: number;
   signIn: (session: AuthSession) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (profile: Pick<AuthUser, 'name' | 'email' | 'className' | 'cohort' | 'major' | 'faculty' | 'avatar'>) => Promise<AuthUser>;
+  refreshAcademics: () => Promise<void>;
+  markNotificationRead: (id: string) => Promise<void>;
+  markAllNotificationsRead: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+const AUTO_GRADE_CHECK_MIN_MS = 60_000;
+const AUTO_GRADE_POLL_MS = 5 * 60_000;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -44,14 +58,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncSummary, setSyncSummary] = useState<AcademicSyncSummary | null>(null);
   const [syncErrors, setSyncErrors] = useState({ timetable: null as string | null, grades: null as string | null });
-  const sessionVersion = useRef(0);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
 
-  function applyAcademicResult(result: AcademicSyncResult) {
-    setTimetable(result.timetable);
-    setGrades(result.grades);
+  const sessionVersion = useRef(0);
+  const lastSyncAt = useRef(0);
+  const userRef = useRef<AuthUser | null>(null);
+  const notificationsRef = useRef<AppNotification[]>([]);
+
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+
+  useEffect(() => {
+    notificationsRef.current = notifications;
+  }, [notifications]);
+
+  const applyAcademicResult = useCallback((result: AcademicSyncResult) => {
+    setTimetable(prev => result.timetable ?? prev);
+    setGrades(prev => result.grades ?? prev);
     setSyncErrors({ timetable: result.timetableError, grades: result.gradesError });
     setSyncSummary(summarizeSync(result));
-  }
+  }, []);
+
+  const syncAcademicsAndNotifications = useCallback(async (
+    studentId: string,
+    version: number,
+    tokenOverride?: string | null,
+  ) => {
+    lastSyncAt.current = Date.now();
+    const token = tokenOverride !== undefined ? tokenOverride : await getStoredToken();
+    const academicResult = await synchronizeAcademics(studentId, token);
+    if (version !== sessionVersion.current) return;
+
+    applyAcademicResult(academicResult);
+
+    const notifResult = await syncNotificationsForStudent({
+      studentId,
+      tables: academicResult.grades?.tables ?? null,
+      token,
+    });
+    if (version !== sessionVersion.current) return;
+
+    setNotifications(notifResult.notifications);
+    if (notifResult.freshGradeAlerts.length > 0) {
+      notifyUserOfNewGrades(notifResult.freshGradeAlerts);
+    }
+  }, [applyAcademicResult]);
 
   // Khôi phục phiên khi mở lại app
   useEffect(() => {
@@ -69,8 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setIsLoading(false);
             setIsSyncing(true);
           }
-          const academicResult = await synchronizeAcademics(response.user.studentId);
-          if (isCurrent()) applyAcademicResult(academicResult);
+          await syncAcademicsAndNotifications(response.user.studentId, version, token);
         }
       } catch (error) {
         if (isCurrent() && isAccountDisabled(error)) {
@@ -80,6 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setUser(null);
             setTimetable(null);
             setGrades(null);
+            setNotifications([]);
           }
           showAlert('Tài khoản không khả dụng', error.message);
         }
@@ -96,14 +148,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [syncAcademicsAndNotifications]);
 
-  // Khi đang đăng nhập: kiểm tra định kỳ xem tài khoản có bị khóa/xóa không
+  // Khi đang đăng nhập: kiểm tra định kỳ tài khoản và đồng bộ điểm mới từ web trường
   useEffect(() => {
     if (!user) return;
     let stopped = false;
 
-    async function check() {
+    async function checkAccount() {
       try {
         const token = await getStoredToken();
         if (!token) return;
@@ -118,18 +170,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    const timer = setInterval(check, 30000); // 30 giây một lần
+    async function checkNewGrades() {
+      const currentUser = userRef.current;
+      if (!currentUser || stopped) return;
+      if (Date.now() - lastSyncAt.current < AUTO_GRADE_CHECK_MIN_MS) return;
+
+      const version = sessionVersion.current;
+      try {
+        await syncAcademicsAndNotifications(currentUser.studentId, version);
+      } catch {
+        // Bỏ qua lỗi nền để không làm gián đoạn trải nghiệm
+      }
+    }
+
+    const accountTimer = setInterval(checkAccount, 30000);
+    const gradeTimer = setInterval(checkNewGrades, AUTO_GRADE_POLL_MS);
     const sub = AppState.addEventListener('change', state => {
-      if (state === 'active') void check();
+      if (state === 'active') {
+        void checkAccount();
+        void checkNewGrades();
+      }
     });
 
     return () => {
       stopped = true;
-      clearInterval(timer);
+      clearInterval(accountTimer);
+      clearInterval(gradeTimer);
       sub.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
+  }, [user?.id, syncAcademicsAndNotifications]);
 
   async function signIn(session: AuthSession) {
     await storeToken(session.token);
@@ -141,11 +211,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setGrades(null);
     setSyncSummary(null);
     setSyncErrors({ timetable: null, grades: null });
+    setNotifications([]);
 
-    void synchronizeAcademics(session.user.studentId)
-      .then((result) => {
-        if (version === sessionVersion.current) applyAcademicResult(result);
-      })
+    void syncAcademicsAndNotifications(session.user.studentId, version, session.token)
       .catch(() => {
         if (version !== sessionVersion.current) return;
         const message = 'Không thể đồng bộ dữ liệu học tập lúc này.';
@@ -165,7 +233,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setGrades(null);
     setSyncSummary(null);
     setSyncErrors({ timetable: null, grades: null });
+    setNotifications([]);
   }
+
+  const refreshAcademics = useCallback(async () => {
+    const currentUser = userRef.current;
+    if (!currentUser) return;
+    const version = sessionVersion.current;
+    setIsSyncing(true);
+    try {
+      await syncAcademicsAndNotifications(currentUser.studentId, version);
+    } finally {
+      if (version === sessionVersion.current) setIsSyncing(false);
+    }
+  }, [syncAcademicsAndNotifications]);
+
+  const markNotificationRead = useCallback(async (id: string) => {
+    const target = notificationsRef.current.find(item => item.id === id || item.dedupeKey === id);
+    if (!target || target.isRead) return;
+
+    setNotifications(prev =>
+      prev.map(item =>
+        item.id === target.id || item.dedupeKey === target.dedupeKey
+          ? { ...item, isRead: true }
+          : item
+      )
+    );
+
+    const currentUser = userRef.current;
+    if (!currentUser) return;
+    const token = await getStoredToken();
+    await persistNotificationRead(currentUser.studentId, target, token);
+  }, []);
+
+  const markAllNotificationsRead = useCallback(async () => {
+    const currentItems = notificationsRef.current;
+    const unreadItems = currentItems.filter(item => !item.isRead);
+    if (unreadItems.length === 0) return;
+
+    setNotifications(prev => prev.map(item => ({ ...item, isRead: true })));
+
+    const currentUser = userRef.current;
+    if (!currentUser) return;
+    const token = await getStoredToken();
+    await persistAllNotificationsRead(currentUser.studentId, unreadItems, token);
+  }, []);
 
   async function updateProfile(
     profile: Pick<AuthUser, 'name' | 'email' | 'className' | 'cohort' | 'major' | 'faculty' | 'avatar'>,
@@ -177,6 +289,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return response.user;
   }
 
+  const unreadNotificationCount = useMemo(
+    () => notifications.filter(item => !item.isRead).length,
+    [notifications],
+  );
+
   return (
     <AuthContext.Provider value={{
       user,
@@ -186,9 +303,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isSyncing,
       syncSummary,
       syncErrors,
+      notifications,
+      unreadNotificationCount,
       signIn,
       signOut,
       updateProfile,
+      refreshAcademics,
+      markNotificationRead,
+      markAllNotificationsRead,
     }}>
       {children}
     </AuthContext.Provider>

@@ -12,6 +12,9 @@ require("dotenv").config({
 
 const Schedule = require("./models/Schedule");
 const authRouter = require("./routes/auth");
+const notificationsRouter = require("./routes/notifications");
+const studentSchedulesRouter = require("./routes/studentSchedules");
+const { syncGradeNotificationsForStudent } = require("./utils/gradeNotifications");
 const { createCampusHandler } = require("./campus/api.cjs");
 
 function parseNoticeList(html, sourceUrl) {
@@ -65,6 +68,8 @@ function createApp(campusOptions = {}) {
   app.use(express.json({ limit: "2mb" }));
   app.use(cors());
   app.use("/api/auth", authRouter);
+  app.use("/api/notifications", notificationsRouter);
+  app.use("/api/student", studentSchedulesRouter);
 
   // ========================================
   // 1. API KIỂM TRA SERVER
@@ -576,8 +581,16 @@ function createApp(campusOptions = {}) {
           });
       }
 
+      let newGradeNotifications = [];
+      try {
+        const syncResult = await syncGradeNotificationsForStudent(msv, tables);
+        newGradeNotifications = syncResult.created;
+      } catch (syncError) {
+        console.warn("Không đồng bộ được thông báo điểm:", syncError.message);
+      }
+
       res.set("Cache-Control", "no-store");
-      res.json({ studentId: msv, tables });
+      res.json({ studentId: msv, tables, newGradeNotifications });
     } catch (error) {
       console.error(
         "Không lấy được kết quả học tập từ website trường:",

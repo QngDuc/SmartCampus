@@ -108,7 +108,7 @@ function ScoreStrip({ scores, letter }: { scores: CourseGrade['scores']; letter:
 export default function GradesScreen() {
   const { isDark, colors } = useAppTheme();
   const styles = useAdaptiveStyles(baseStyles);
-  const { grades, isSyncing, syncErrors } = useAuth();
+  const { grades, isSyncing, syncErrors, refreshAcademics } = useAuth();
   const [courseSearch, setCourseSearch] = useState('');
   const [viewMode, setViewMode] = useState<ViewMode>('semester');
   const [selectedYear, setSelectedYear] = useState<string>('');
@@ -275,6 +275,9 @@ export default function GradesScreen() {
           <Ionicons name="cloud-offline-outline" size={34} color="#C2410C" />
           <Text style={styles.emptyTitle}>Chưa tải được bảng điểm</Text>
           <Text style={styles.emptySub}>{syncErrors.grades}</Text>
+          <Pressable accessibilityRole="button" onPress={() => void refreshAcademics()} style={styles.refreshBtn}>
+            <Text style={styles.refreshBtnText}>Thử lại</Text>
+          </Pressable>
         </View>
       )}
 
@@ -286,7 +289,22 @@ export default function GradesScreen() {
                 ? `Học kỳ (${semesterGroups.length})`
                 : `Học phần (${searchedCourses.length})`}
             </Text>
-            <Text style={styles.legendText}>P = Đạt, không tính GPA</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Text style={styles.legendText}>P = Đạt, không tính GPA</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Cập nhật bảng điểm mới nhất"
+                onPress={() => void refreshAcademics()}
+                disabled={isSyncing}
+                style={styles.refreshBtn}
+              >
+                {isSyncing ? (
+                  <ActivityIndicator size="small" color={colors.link} />
+                ) : (
+                  <Ionicons name="refresh-outline" size={16} color={colors.link} />
+                )}
+              </Pressable>
+            </View>
           </View>
 
           {/* CHẾ ĐỘ THEO HỌC KỲ: MỖI HỌC KỲ MỘT CARD */}
@@ -794,5 +812,18 @@ const baseStyles = StyleSheet.create({
     fontSize: 13,
     color: '#64748B',
     textAlign: 'center',
+  },
+  refreshBtn: {
+    backgroundColor: '#EFF6FF',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  refreshBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#2563EB',
   },
 });

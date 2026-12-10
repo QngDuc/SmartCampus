@@ -82,6 +82,25 @@ export default function ScheduleScreen() {
     group.items.push(lesson.item);
     groupedLessons.set(lesson.key, group);
   }
+  for (const item of scheduleList) {
+    if (!item.recurringDay) continue;
+    const occurrence = new Date(rangeStart);
+    occurrence.setHours(0, 0, 0, 0);
+    while (occurrence <= rangeEnd) {
+      const dayOfWeek = occurrence.getDay() === 0 ? 8 : occurrence.getDay() + 1;
+      if (dayOfWeek === item.recurringDay) {
+        const key = dateKey(occurrence);
+        if ((item.startDate && key < item.startDate) || (item.endDate && key > item.endDate)) {
+          occurrence.setDate(occurrence.getDate() + 1);
+          continue;
+        }
+        const group = groupedLessons.get(key) ?? { date: new Date(occurrence), items: [] };
+        group.items.push({ ...item, date: occurrence.toLocaleDateString('vi-VN') });
+        groupedLessons.set(key, group);
+      }
+      occurrence.setDate(occurrence.getDate() + 1);
+    }
+  }
   const agenda = [...groupedLessons.values()].sort((first, second) => first.date.getTime() - second.date.getTime());
   const periodLabel = view === 'today'
     ? 'Hôm nay'
