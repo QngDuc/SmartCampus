@@ -465,8 +465,7 @@ const baseStyles = StyleSheet.create({
   /* Thống kê */
   statsRow: {
     flexDirection: 'row',
-    gap: 14,
-    marginTop: 16,
+    marginTop: 0,
   },
   statCard: {
     flex: 1,
@@ -502,8 +501,9 @@ const baseStyles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: '#E8EEF7',
     borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
     padding: 4,
-    marginTop: 20,
   },
   segmentItem: {
     flex: 1,

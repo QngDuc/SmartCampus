@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { Screen, Button } from '@/components/campus-ui';
-import { AuthBrand, AuthError, AuthField, AuthIntro, AuthLink } from '@/components/auth-ui';
+import { AuthBrand, AuthError, AuthField, AuthIntro, AuthLink, AuthPanel } from '@/components/auth-ui';
 
 import { showAlert } from '@/utils/feedback';
 import { useAuth } from '@/components/auth-provider';
@@ -57,16 +57,18 @@ export default function RegisterScreen() {
   }
   return <Screen form>
     <AuthBrand compact />
-    <AuthIntro title="Đăng ký">Tạo tài khoản bằng thông tin sinh viên.</AuthIntro>
-    <View style={{ gap: 9 }}>
-      <AuthField label="Họ và tên" placeholder="Nhập họ và tên" value={name} onChangeText={setName} autoCapitalize="words" />
-      <AuthField label="Mã số sinh viên" placeholder="Nhập mã số sinh viên" value={studentId} onChangeText={setStudentId} keyboardType="number-pad" maxLength={8} />
-      <AuthField label="Email sinh viên" placeholder="Nhập email sinh viên" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
-      <AuthField label="Mật khẩu" placeholder="Ít nhất 8 ký tự" value={password} onChangeText={setPassword} secret />
-      <AuthField label="Xác nhận mật khẩu" placeholder="Nhập lại mật khẩu" value={confirmPassword} onChangeText={setConfirmPassword} secret />
+    <AuthPanel>
+      <AuthIntro title="Đăng ký">Tạo tài khoản bằng thông tin sinh viên.</AuthIntro>
+      <View style={{ gap: 9 }}>
+        <AuthField label="Họ và tên" placeholder="Nhập họ và tên" value={name} onChangeText={setName} autoCapitalize="words" />
+        <AuthField label="Mã số sinh viên" placeholder="Nhập mã số sinh viên" value={studentId} onChangeText={setStudentId} keyboardType="number-pad" maxLength={8} />
+        <AuthField label="Email sinh viên" placeholder="Nhập email sinh viên" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+        <AuthField label="Mật khẩu" placeholder="Ít nhất 8 ký tự" value={password} onChangeText={setPassword} secret />
+        <AuthField label="Xác nhận mật khẩu" placeholder="Nhập lại mật khẩu" value={confirmPassword} onChangeText={setConfirmPassword} secret />
       </View>
-    {failure && <AuthError message={failure} />}
-    <Button title={isSubmitting ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'} onPress={register} disabled={isSubmitting} />
-    <AuthLink onPress={() => router.replace('/')}>Đã có tài khoản? Đăng nhập</AuthLink>
+      {failure && <AuthError message={failure} />}
+      <Button title={isSubmitting ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'} onPress={register} disabled={isSubmitting} />
+      <AuthLink onPress={() => router.replace('/')}>Đã có tài khoản? Đăng nhập</AuthLink>
+    </AuthPanel>
   </Screen>;
 }

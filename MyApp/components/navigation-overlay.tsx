@@ -1,12 +1,13 @@
-import { useAdaptiveStyles } from '@/components/theme-provider';
+import { useAdaptiveStyles, useAppTheme } from '@/components/theme-provider';
+import { brandYellow } from '@/constants/dark-ui';
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { formatDistance } from "@/data/navigationSteps";
 import type { GpxNavigation } from "@/hooks/use-gpx-navigation";
 
-// Banner rẽ + thẻ thông tin kiểu Google Maps cho chế độ mô phỏng GPX.
 export default function NavigationOverlay({ nav }: { nav: GpxNavigation }) {
   const styles = useAdaptiveStyles(baseStyles);
+  const { colors } = useAppTheme();
   const { track, next } = nav;
   if (!track || !next) return null;
   const { step, following, distance } = next;
@@ -14,66 +15,71 @@ export default function NavigationOverlay({ nav }: { nav: GpxNavigation }) {
   const title = nav.arrived ? `Bạn đã đến ${track.toName}` : step.text;
   return (
     <>
-      <View style={styles.banner}>
+      <View style={[styles.banner, { borderColor: colors.border, backgroundColor: colors.card }]}>
         <View style={styles.main}>
+          <View style={styles.text}>
+            <Text style={[styles.eyebrow, { color: colors.link }]}>MÔ PHỎNG GPX</Text>
+            <Text style={styles.title}>Bản đồ khuôn viên</Text>
+          </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Thoát mô phỏng chỉ đường"
             onPress={nav.stop}
             style={styles.close}
           >
-            <Ionicons name="close" size={22} color="#fff" />
+            <Ionicons name="close" size={22} color={colors.link} />
           </Pressable>
-          {step.end || nav.arrived ? (
-            <Ionicons name="flag" size={44} color="#fff" />
-          ) : (
-            <Ionicons
-              name="arrow-up"
-              size={48}
-              color="#fff"
-              style={{ transform: [{ rotate: `${turn}deg` }] }}
-            />
-          )}
-          <View style={styles.text}>
-            {!nav.arrived && (
-              <Text style={styles.distance}>{formatDistance(distance)}</Text>
+        </View>
+      </View>
+      <View style={[styles.sheet, { borderColor: colors.border, backgroundColor: colors.card }]}>
+        <View style={styles.handle} />
+        <Text style={styles.title}>Mô phỏng tuyến đường</Text>
+        <Text style={styles.meta}>
+          {track.fromName} → {track.toName} · Dữ liệu GPX
+        </Text>
+        <View style={styles.stepRow}>
+          <View style={baseStyles.stepIcon}>
+            {step.end || nav.arrived ? (
+              <Ionicons name="flag" size={20} color="#142E47" />
+            ) : (
+              <Ionicons
+                name="arrow-up"
+                size={22}
+                color="#142E47"
+                style={{ transform: [{ rotate: `${turn}deg` }] }}
+              />
             )}
-            <Text style={styles.instruction} numberOfLines={2}>
-              {title}
-            </Text>
           </View>
-          <View style={styles.demo}>
-            <Text style={styles.demoText}>DEMO</Text>
+          <View style={styles.text}>
+            <Text style={styles.instruction} numberOfLines={2}>
+              {nav.arrived ? title : `${formatDistance(distance)} · ${title}`}
+            </Text>
+            {following && !nav.arrived && (
+              <Text style={styles.meta}>Sau đó: {following.text}</Text>
+            )}
           </View>
         </View>
-        {following && !nav.arrived && (
-          <View style={styles.then}>
-            <Text style={styles.thenText}>Sau đó: {following.text}</Text>
-          </View>
-        )}
-      </View>
-      <View style={styles.sheet}>
-        <Text style={styles.eta}>
-          {nav.arrived ? "Đã đến nơi" : `${nav.minutes} phút`}
-        </Text>
         <Text style={styles.meta}>
           {nav.arrived
-            ? track.toName
-            : `Còn ${nav.remaining} m · ${track.paceLabel}`}
+            ? "Đã đến nơi"
+            : `Còn ${nav.remaining} m · Khoảng ${nav.minutes} phút · ${track.paceLabel}`}
         </Text>
-        <View style={styles.track}>
-          <View style={[styles.fill, { width: `${nav.progress * 100}%` }]} />
+        <View
+          accessibilityRole="progressbar"
+          accessibilityLabel="Tiến trình mô phỏng"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(nav.progress * 100)}
+          style={[styles.track, { backgroundColor: colors.subtle }]}
+        >
+          <View style={[styles.fill, { backgroundColor: colors.primary, width: `${nav.progress * 100}%` }]} />
         </View>
-        <Text style={styles.notice}>
-          {track.fromName} → {track.toName} · Mô phỏng theo tuyến GPX đã ghi,
-          không dùng GPS trực tiếp
-        </Text>
         <Pressable
           accessibilityRole="button"
-          style={styles.end}
+          style={[styles.end, { backgroundColor: colors.primary }]}
           onPress={nav.stop}
         >
-          <Text style={styles.endText}>Kết thúc mô phỏng</Text>
+          <Text style={[styles.endText, { color: '#fff' }]}>Kết thúc mô phỏng</Text>
         </Pressable>
       </View>
     </>
@@ -83,70 +89,51 @@ export default function NavigationOverlay({ nav }: { nav: GpxNavigation }) {
 const baseStyles = StyleSheet.create({
   banner: {
     position: "absolute",
-    top: 12,
+    top: 8,
     left: 12,
     right: 12,
     zIndex: 25,
-    borderRadius: 18,
-    overflow: "hidden",
-    backgroundColor: "#05664A",
-    elevation: 8,
-    boxShadow: "0px 3px 12px #0004",
+    borderRadius: 17,
+    borderWidth: 1,
+    elevation: 4,
+    boxShadow: "0px 2px 8px #0002",
   },
-  main: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
-  close: { padding: 4 },
+  main: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 6 },
+  close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   text: { flex: 1, gap: 2 },
-  distance: { color: "#fff", fontSize: 30, fontWeight: "700" },
-  instruction: { color: "#fff", fontSize: 18 },
-  demo: {
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    backgroundColor: "#E8F0FE",
-  },
-  demoText: { color: "#1A73E8", fontWeight: "800", fontSize: 10 },
-  then: {
-    backgroundColor: "#03503A",
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  thenText: { color: "#fff", fontSize: 14 },
+  eyebrow: { fontSize: 10, lineHeight: 14, fontWeight: "700" },
+  title: { color: "#0F172A", fontSize: 17, lineHeight: 23, fontWeight: "700" },
+  instruction: { color: "#0F172A", fontSize: 14, fontWeight: "600" },
+  stepRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  stepIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: brandYellow },
   sheet: {
     position: "absolute",
     left: 12,
     right: 12,
-    bottom: 12,
+    bottom: 10,
     zIndex: 25,
-    padding: 18,
-    gap: 10,
-    borderRadius: 22,
-    backgroundColor: "#fff",
-    elevation: 8,
-    boxShadow: "0px 3px 12px #0003",
+    padding: 14,
+    gap: 8,
+    borderRadius: 24,
+    borderWidth: 1,
+    elevation: 5,
+    boxShadow: "0px 3px 12px #0002",
   },
-  eta: {
-    color: "#188038",
-    fontSize: 26,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  meta: { color: "#5F6368", fontSize: 14, textAlign: "center" },
+  handle: { width: 34, height: 4, borderRadius: 2, backgroundColor: "#7693AC" },
+  meta: { color: "#475569", fontSize: 12, lineHeight: 17 },
   track: {
     height: 5,
     borderRadius: 3,
     overflow: "hidden",
-    backgroundColor: "#DDE3EA",
   },
-  fill: { height: "100%", backgroundColor: "#1A73E8" },
-  notice: { fontSize: 12, color: "#64748B", textAlign: "center" },
+  fill: { height: "100%" },
   end: {
-    minHeight: 44,
-    borderRadius: 24,
+    minHeight: 48,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#F1F3F4",
   },
-  endText: { color: "#3C4043", fontWeight: "700" },
+  endText: { fontWeight: "600", fontSize: 14, textAlign: "center" },
 });
-
-const styles = baseStyles;

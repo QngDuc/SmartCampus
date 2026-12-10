@@ -1,9 +1,9 @@
 import { Tabs } from 'expo-router';
 import { Image } from 'expo-image';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/components/theme-provider';
-import { darkText } from '@/constants/dark-ui';
+import { brandYellow, darkText } from '@/constants/dark-ui';
 
 const darkTabIcons = {
   home: [require('@/assets/dark-ui/tab-home.svg'), require('@/assets/dark-ui/tab-home-on.svg')],
@@ -22,38 +22,37 @@ const lightTabIcons = {
 };
 
 function TabIcon({ tab, focused }: { tab: keyof typeof darkTabIcons; focused: boolean }) {
-  const { colors, isDark } = useAppTheme();
+  const { isDark } = useAppTheme();
   const icons = isDark ? darkTabIcons : lightTabIcons;
-  return <View style={[styles.icon, focused && { backgroundColor: colors.subtle }]}>
-    <Image source={icons[tab][focused ? 1 : 0]} style={styles.image} />
-  </View>;
+  return <Image source={icons[tab][focused ? 1 : 0]} style={styles.image} tintColor={focused ? brandYellow : '#FFFFFF'} />;
 }
 
 const styles = StyleSheet.create({
-  icon: { width: 44, height: 28, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  tab: { marginHorizontal: 3, borderRadius: 18, overflow: 'hidden' },
   image: { width: 19, height: 19 },
 });
 
 // 5 tab chính đúng như ảnh thiết kế: Trang chủ, Điểm, TKB, Bản đồ, Hồ sơ
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
-  const { colors, isDark, fontsReady } = useAppTheme();
-  const activeTintColor = colors.accent;
-  const inactiveTintColor = colors.muted;
+  const { colors, fontsReady } = useAppTheme();
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: activeTintColor,
-        tabBarInactiveTintColor: inactiveTintColor,
+        tabBarActiveTintColor: '#FFFFFF',
+        tabBarInactiveTintColor: '#FFFFFF',
+        tabBarActiveBackgroundColor: '#104A80',
+        tabBarItemStyle: styles.tab,
         tabBarStyle: {
-          backgroundColor: isDark ? colors.background : colors.card,
-          borderTopColor: colors.border,
+          backgroundColor: colors.primary,
+          borderTopColor: '#104A80',
           borderTopWidth: 1,
-          height: 68 + insets.bottom,
+          height: 65 + insets.bottom,
           paddingBottom: Math.max(insets.bottom, 8),
-          paddingTop: 8,
+          paddingTop: 4,
+          paddingHorizontal: 7,
         },
         tabBarLabelStyle: {
           fontSize: 11,

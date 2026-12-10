@@ -1,4 +1,15 @@
 /* Leaflet 1.9.4 CSS, BSD-2-Clause; see leaflet-LICENSE.txt. */
+/* Leave room for the search header and category filters over the campus map. */
+.campus-leaflet .leaflet-top.leaflet-left {
+  top: 118px;
+}
+
+@media (min-width: 900px) {
+  .campus-leaflet .leaflet-top.leaflet-left {
+    top: 84px;
+  }
+}
+
 /* required styles */
 
 .leaflet-pane,

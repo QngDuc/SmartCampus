@@ -1,21 +1,21 @@
 import type { TextStyle } from 'react-native';
 
 export const darkColors = {
-  background: '#0C1529',
-  card: '#14223A',
-  text: '#F5F8FF',
-  muted: '#A9B9D1',
-  border: '#2D4162',
-  input: '#14223A',
-  primary: '#325CE8',
-  subtle: '#1D3052',
+  background: '#0D2237',
+  card: '#16334D',
+  text: '#FEFEFE',
+  muted: '#BFD4E7',
+  border: '#3B5F7D',
+  input: '#122E48',
+  primary: '#1562A8',
+  subtle: '#214664',
   accent: '#2AFFCC',
-  link: '#B9C9FF',
+  link: '#ADD7FA',
   danger: '#FFB6C0',
   dangerSurface: '#4B2336',
-  brandStart: '#14264E',
-  brandEnd: '#254394',
 };
+
+export const brandYellow = '#FBF115';
 
 export const darkFontAssets = {
   BeVietnamRegular: require('@/assets/fonts/BeVietnamPro-Regular.ttf'),
